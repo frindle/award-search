@@ -8,6 +8,8 @@ import requests
 import yaml
 import logging
 
+from .escalation_report import report
+
 logger = logging.getLogger(__name__)
 
 API_BASE = "https://seats.aero/partnerapi"
@@ -109,6 +111,75 @@ class SeatsAeroTrip:
     availability_id: str
 
 
+def _parse_search_items(data: Dict, start_date: Optional[date]) -> List[SeatsAeroAvailability]:
+    results = []
+    for item in data.get("data", []):
+        try:
+            results.append(_parse_search_item(item, start_date))
+        except (TypeError, ValueError, KeyError, AttributeError) as e:
+            # The response no longer fits the parser: report the shape of the item (keys and types) and fail as before.
+            report("seats-aero", "schema", "search-item-shape", item, {"error": type(e).__name__})
+            raise
+    return results
+
+
+def _parse_search_item(item: Dict, start_date: Optional[date]) -> SeatsAeroAvailability:
+    cabins_avail = {}
+    cabins_cost = {}
+    cabins_seats = {}
+    cabins_airlines = {}
+    cabins_direct = {}
+
+    for cabin in ["economy", "premium", "business", "first"]:
+        key_avail = f"{cabin[0].upper()}Available"
+        key_cost = f"{cabin[0].upper()}MileageCost"
+        key_seats = f"{cabin[0].upper()}RemainingSeats"
+        key_airlines = f"{cabin[0].upper()}Airlines"
+        key_direct = f"{cabin[0].upper()}Direct"
+
+        cabins_avail[cabin] = item.get(key_avail, False)
+        cost_val = item.get(key_cost)
+        cabins_cost[cabin] = int(str(cost_val).replace(",", "")) if cost_val else 0
+        cabins_seats[cabin] = item.get(key_seats, 0)
+        cabins_airlines[cabin] = item.get(key_airlines, [])
+        cabins_direct[cabin] = item.get(key_direct, False)
+
+    return SeatsAeroAvailability(
+        availability_id=item.get("id", ""),
+        origin=item.get("route", {}).get("originAirport", ""),
+        destination=item.get("route", {}).get("destinationAirport", ""),
+        departure_date=date.fromisoformat(item["date"]) if "date" in item else start_date,
+        source=item.get("source", ""),
+        cabin_avail=cabins_avail,
+        cabin_cost=cabins_cost,
+        cabin_seats=cabins_seats,
+        cabin_airlines=cabins_airlines,
+        cabin_direct=cabins_direct,
+        last_seen=item.get("computedLastSeen"),
+    )
+
+
+def _parse_trip(trip_data: Dict, availability_id: str) -> SeatsAeroTrip:
+    return SeatsAeroTrip(
+        cabin=trip_data.get("cabin", ""),
+        mileage_cost=trip_data.get("mileageCost", 0),
+        alliance_cost=trip_data.get("allianceCost", 0),
+        total_taxes=trip_data.get("totalTaxes", 0) / 100.0,
+        taxes_currency=trip_data.get("taxesCurrency", "USD"),
+        remaining_seats=trip_data.get("remainingSeats", 0),
+        stops=trip_data.get("stops", 0),
+        total_duration=trip_data.get("totalDuration", 0),
+        carriers=trip_data.get("carriers", []),
+        flight_numbers=trip_data.get("flightNumbers", "").split(",") if trip_data.get("flightNumbers") else [],
+        departs_at=trip_data.get("departsAt", ""),
+        arrives_at=trip_data.get("arrivesAt", ""),
+        segments=trip_data.get("availabilitySegments", []),
+        source=trip_data.get("source", ""),
+        booking_links=trip_data.get("booking_links", []),
+        availability_id=availability_id,
+    )
+
+
 class SeatsAeroClient:
     def __init__(self, api_key: Optional[str] = None):
         creds = load_seats_aero_credentials() if not api_key else None
@@ -161,41 +232,7 @@ class SeatsAeroClient:
             logger.exception("Seats.aero search failed")
             return []
 
-        results = []
-        for item in data.get("data", []):
-            cabins_avail = {}
-            cabins_cost = {}
-            cabins_seats = {}
-            cabins_airlines = {}
-            cabins_direct = {}
-
-            for cabin in ["economy", "premium", "business", "first"]:
-                key_avail = f"{cabin[0].upper()}Available"
-                key_cost = f"{cabin[0].upper()}MileageCost"
-                key_seats = f"{cabin[0].upper()}RemainingSeats"
-                key_airlines = f"{cabin[0].upper()}Airlines"
-                key_direct = f"{cabin[0].upper()}Direct"
-
-                cabins_avail[cabin] = item.get(key_avail, False)
-                cost_val = item.get(key_cost)
-                cabins_cost[cabin] = int(str(cost_val).replace(",", "")) if cost_val else 0
-                cabins_seats[cabin] = item.get(key_seats, 0)
-                cabins_airlines[cabin] = item.get(key_airlines, [])
-                cabins_direct[cabin] = item.get(key_direct, False)
-
-            results.append(SeatsAeroAvailability(
-                availability_id=item.get("id", ""),
-                origin=item.get("route", {}).get("originAirport", ""),
-                destination=item.get("route", {}).get("destinationAirport", ""),
-                departure_date=date.fromisoformat(item["date"]) if "date" in item else start_date,
-                source=item.get("source", ""),
-                cabin_avail=cabins_avail,
-                cabin_cost=cabins_cost,
-                cabin_seats=cabins_seats,
-                cabin_airlines=cabins_airlines,
-                cabin_direct=cabins_direct,
-                last_seen=item.get("computedLastSeen"),
-            ))
+        results = _parse_search_items(data, start_date)
 
         logger.info(f"Seats.aero returned {len(results)} availability records")
         return results
@@ -219,24 +256,11 @@ class SeatsAeroClient:
 
         trip_data = data[0] if isinstance(data, list) else data
 
-        return SeatsAeroTrip(
-            cabin=trip_data.get("cabin", ""),
-            mileage_cost=trip_data.get("mileageCost", 0),
-            alliance_cost=trip_data.get("allianceCost", 0),
-            total_taxes=trip_data.get("totalTaxes", 0) / 100.0,
-            taxes_currency=trip_data.get("taxesCurrency", "USD"),
-            remaining_seats=trip_data.get("remainingSeats", 0),
-            stops=trip_data.get("stops", 0),
-            total_duration=trip_data.get("totalDuration", 0),
-            carriers=trip_data.get("carriers", []),
-            flight_numbers=trip_data.get("flightNumbers", "").split(",") if trip_data.get("flightNumbers") else [],
-            departs_at=trip_data.get("departsAt", ""),
-            arrives_at=trip_data.get("arrivesAt", ""),
-            segments=trip_data.get("availabilitySegments", []),
-            source=trip_data.get("source", ""),
-            booking_links=trip_data.get("booking_links", []),
-            availability_id=availability_id,
-        )
+        try:
+            return _parse_trip(trip_data, availability_id)
+        except (TypeError, ValueError, KeyError, AttributeError) as e:
+            report("seats-aero", "schema", "trip-shape", trip_data, {"error": type(e).__name__})
+            raise
 
     def get_routes(self, program: str) -> List[Dict]:
         source = PROGRAM_TO_SOURCE.get(program)

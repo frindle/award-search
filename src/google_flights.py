@@ -9,6 +9,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+from .escalation_report import report
 from .settings import load_settings
 
 SERPA_API_BASE = "https://serpapi.com"
@@ -144,6 +145,7 @@ class SerpApiClient:
                 result.flights.append(flight_option)
 
             except Exception as e:
+                report("serpapi-flights", "schema", "flight-entry-shape", flight, {"error": type(e).__name__})
                 logger.warning(f"Failed to parse flight: {e}")
                 continue
 

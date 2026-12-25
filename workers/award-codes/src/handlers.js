@@ -41,13 +41,13 @@ export async function handleEmail(message, env) {
   // any other sender: dropped
 }
 
-async function sameToken(given, secret) {
-  if (!secret || !given) return false;
-  const enc = new TextEncoder();
-  const [a, b] = await Promise.all([given, secret].map((s) => crypto.subtle.digest('SHA-256', enc.encode(s))));
-  const x = new Uint8Array(a), y = new Uint8Array(b);
+// The Worker only holds the token's SHA-256 (hex), so nothing on Cloudflare can be used to pull.
+async function tokenOk(given, wantHex) {
+  if (!wantHex || !given) return false;
+  const got = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(given)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  if (got.length !== wantHex.length) return false;
   let d = 0;
-  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
+  for (let i = 0; i < got.length; i++) d |= got.charCodeAt(i) ^ wantHex.charCodeAt(i);
   return d === 0;
 }
 
@@ -57,7 +57,7 @@ export async function handleFetch(request, env, now = Date.now()) {
   const url = new URL(request.url);
   if (url.pathname !== '/codes' || request.method !== 'GET') return json({ error: 'not found' }, 404);
   const auth = (request.headers.get('authorization') || '').replace(/^Bearer /, '');
-  if (!(await sameToken(auth, env.PULL_TOKEN))) return json({ error: 'unauthorized' }, 401);
+  if (!(await tokenOk(auth, env.PULL_TOKEN_SHA256))) return json({ error: 'unauthorized' }, 401);
   const out = { codes: [], confirmations: [] };
   const { keys } = await env.AWARD_CODES.list({ limit: 100 });
   for (const { name } of keys) {

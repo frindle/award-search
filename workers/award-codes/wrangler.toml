@@ -9,4 +9,4 @@ compatibility_date = "2025-01-01"
 binding = "AWARD_CODES"
 id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
-# PULL_TOKEN is a secret: `wrangler secret put PULL_TOKEN`
+# Secret PULL_TOKEN_SHA256: the hex SHA-256 of the pull token. The token itself stays on the owner's machine.

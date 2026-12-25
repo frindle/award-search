@@ -11,7 +11,7 @@ const mail = (from, body, ct = 'text/plain') => ({
   rawSize: body.length,
   raw: new Response(`From: Sender <${from}>\r\nTo: x@example.test\r\nContent-Type: ${ct}; charset=utf-8\r\n\r\n${body}`).body,
 });
-const env = (k) => ({ AWARD_CODES: k, PULL_TOKEN: 'tok' });
+const env = (k) => ({ AWARD_CODES: k, PULL_TOKEN_SHA256: '1a7674eb4ee78df7e1ac439a93c3fa8e3c945784d4dec9fd8e3011738b2f1d62' /* sha256 of 'tok' */ });
 const req = (tok) => new Request('https://x.test/codes', { headers: tok ? { authorization: 'Bearer ' + tok } : {} });
 
 test('picker: real codes', () => {

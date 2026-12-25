@@ -80,7 +80,7 @@ test('balance: real wordings', () => {
   assert.equal(pickBalance('Your balance: 45,230 miles'), 45230);
   assert.equal(pickBalance('Current balance is 1,200 points as of today'), 1200);
   assert.equal(pickBalance('You have 88,000 miles available to use'), 88000);
-  assert.equal(pickBalance('Total points 150000'), 150000);
+  assert.equal(pickBalance('Previous balance 40,000 Points balance 45,230'), 45230);
 });
 test('balance: near misses', () => {
   assert.equal(pickBalance('You earned 5,000 bonus miles this month'), null);
@@ -89,6 +89,11 @@ test('balance: near misses', () => {
   assert.equal(pickBalance('Earn up to 50,000 miles. Balance transfer fee $95'), null);
   assert.equal(pickBalance('Flight 1234, balance due $250'), null);
   assert.equal(pickBalance('Your balance: 12.50 points'), null);
+  assert.equal(pickBalance('Account balance 12/24/2026'), null);
+  assert.equal(pickBalance('Balance: 45 230 miles'), null);
+  assert.equal(pickBalance('45 230 miles available'), null);
+  assert.equal(pickBalance('45.230 miles available'), null);
+  assert.equal(pickBalance('Award receipt. Total miles 25,000'), null);
 });
 test('balance stored, newest mail date wins, seen mark otherwise', async () => {
   const k = kv();

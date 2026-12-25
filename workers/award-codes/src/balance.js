@@ -1,11 +1,12 @@
 // Reads a points balance only when the number sits right next to balance wording.
-// Earned, needed, expiring, bonus and offer numbers are skipped.
-const WORD = '(?:(?:current|total|mileage|miles|points|award|available|account)\\s+)?(?:balance|miles available|points available|available miles|available points|total miles|total points)';
-const NUM = '(\\d{1,3}(?:,\\d{3})+|\\d{1,9})(?![\\d,.]*\\d)(?!\\.\\d)';
+// Earned, needed, expiring, bonus, offer and previous-balance numbers are skipped, and so are dates.
+// "Total miles" alone is not a balance: receipts use it for the price or the distance.
+const WORD = '(?:(?:current|total|mileage|miles|points|award|available|account)\\s+)?(?:balance|miles available|points available|available miles|available points)';
+const NUM = '(?<![\\d.,/-])(?<!\\d )(\\d{1,3}(?:,\\d{3})+|\\d{1,9})(?![\\d,.]*\\d)(?![./-]\\d)(?! \\d{3}\\b)';
 const UNIT = '(?:\\s*(?:miles|points|pts|avios|skymiles|asia miles|krisflyer miles|aeroplan points))?';
 const AFTER = new RegExp(WORD + '\\s*(?:is|are|of|:|-|\u2013|=)?\\s*(?:is)?\\s*' + NUM + UNIT, 'gi');
 const BEFORE = new RegExp(NUM + '\\s*(?:miles|points|pts|avios)\\s+(?:available|balance)', 'gi');
-const SKIP_BEFORE = /(?:earn|earned|need|needed|expir|bonus|short|redeem|spend|worth|only|more|extra|save|offer|up to|per|every|minimum|from)\w*\W{0,3}$/i;
+const SKIP_BEFORE = /(?:earn|earned|need|needed|expir|bonus|short|redeem|spend|worth|only|more|extra|save|offer|up to|per|every|minimum|from|previous|prior|last|old|opening|beginning|starting)\w*\W{0,3}$/i;
 const SKIP_AFTER = /^\s*(?:miles|points|pts|avios)?\s*(?:earned|needed|expir|bonus|more|short|will|to expire|are expiring)/i;
 
 export function pickBalance(text) {

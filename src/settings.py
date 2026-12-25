@@ -13,6 +13,7 @@ DEFAULT_SETTINGS = {
     "awardwallet_api_key": "",
     "awardwallet_user_id": "",
     "serpapi_api_key": "",
+    "award_travel_finder_key": "",
     "pushover_app_token": "",
     "pushover_user_key": "",
     "alert_check_interval_hours": "6",
@@ -23,6 +24,7 @@ ENV_VAR_MAP = {
     "awardwallet_api_key": "AWARDWALLET_API_KEY",
     "awardwallet_user_id": "AWARDWALLET_USER_ID",
     "serpapi_api_key": "SERPAPI_API_KEY",
+    "award_travel_finder_key": "AWARD_TRAVEL_FINDER_KEY",
     "pushover_app_token": "PUSHOVER_APP_TOKEN",
     "pushover_user_key": "PUSHOVER_USER_KEY",
     "alert_check_interval_hours": "ALERT_CHECK_INTERVAL_HOURS",
@@ -56,8 +58,10 @@ def load_settings() -> Dict:
 
 def save_settings(settings: Dict) -> None:
     save_data = {k: v for k, v in settings.items() if v}
-    with open(SETTINGS_FILE, "w") as f:
-        json.dump(save_data, f, indent=2)
+    tmp = SETTINGS_FILE.with_suffix(".tmp")
+    tmp.touch(mode=0o600)
+    tmp.write_text(json.dumps(save_data, indent=2))
+    tmp.replace(SETTINGS_FILE)
 
 
 def get_setting(key: str) -> str:

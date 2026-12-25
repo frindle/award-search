@@ -1,4 +1,5 @@
 import asyncio
+import hmac
 import os
 import secrets
 import uuid
@@ -8,8 +9,9 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import List, Optional, Dict, Any
 
-from fastapi import FastAPI, Form, Request, HTTPException
+from fastapi import Depends, FastAPI, Form, Request, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import logging
@@ -316,13 +318,22 @@ def _set_session_cookie(response, session_id: str):
     )
 
 
-@app.get("/settings", response_class=HTMLResponse)
+def _settings_auth(creds: Optional[HTTPBasicCredentials] = Depends(HTTPBasic(auto_error=False))) -> None:
+    want = os.environ.get("AWARD_SETTINGS_PASSWORD", "")
+    if not want:
+        raise HTTPException(403, "Settings are locked: set AWARD_SETTINGS_PASSWORD in .env first.")
+    if not creds or not hmac.compare_digest(creds.password.encode(), want.encode()):
+        raise HTTPException(401, "Wrong password", headers={"WWW-Authenticate": "Basic"})
+
+
+@app.get("/settings", response_class=HTMLResponse, dependencies=[Depends(_settings_auth)])
 async def get_settings_page(request: Request):
     settings = load_settings()
     configured = {
         "seats_aero": bool(settings.get("seats_aero_api_key")),
         "awardwallet": bool(settings.get("awardwallet_api_key") and settings.get("awardwallet_user_id")),
         "serpapi": bool(settings.get("serpapi_api_key")),
+        "atf": bool(settings.get("award_travel_finder_key")),
         "pushover": bool(settings.get("pushover_app_token") and settings.get("pushover_user_key")),
     }
     session_id = _get_session_id(request)
@@ -337,7 +348,7 @@ async def get_settings_page(request: Request):
     return response
 
 
-@app.post("/settings/save")
+@app.post("/settings/save", dependencies=[Depends(_settings_auth)])
 async def save_settings_form(
     request: Request,
     csrf_token: str = Form(...),
@@ -345,6 +356,7 @@ async def save_settings_form(
     awardwallet_api_key: str = Form(""),
     awardwallet_user_id: str = Form(""),
     serpapi_api_key: str = Form(""),
+    award_travel_finder_key: str = Form(""),
     pushover_app_token: str = Form(""),
     pushover_user_key: str = Form(""),
 ):
@@ -367,10 +379,12 @@ async def save_settings_form(
         "awardwallet_api_key": awardwallet_api_key,
         "awardwallet_user_id": awardwallet_user_id,
         "serpapi_api_key": serpapi_api_key,
+        "award_travel_finder_key": award_travel_finder_key,
         "pushover_app_token": pushover_app_token,
         "pushover_user_key": pushover_user_key,
     }
     for key, val in field_map.items():
+        val = val.strip()
         if val and val not in PRESERVE_PLACEHOLDERS:
             new_settings[key] = val
         elif current.get(key):

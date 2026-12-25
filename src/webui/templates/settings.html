@@ -73,6 +73,12 @@
                 </span>
             </div>
             <div class="status-row">
+                <span>Award Travel Finder</span>
+                <span class="{% if configured.atf %}configured{% else %}not-configured{% endif %}">
+                    {% if configured.atf %}✓ Configured{% else %}Not configured{% endif %}
+                </span>
+            </div>
+            <div class="status-row">
                 <span>Pushover</span>
                 <span class="{% if configured.pushover %}configured{% else %}not-configured{% endif %}">
                     {% if configured.pushover %}✓ Configured{% else %}Not configured{% endif %}
@@ -87,14 +93,14 @@
 
                 <div class="form-group">
                     <label for="seats_aero_api_key">Seats.aero API Key</label>
-                    <input type="password" id="seats_aero_api_key" name="seats_aero_api_key"
+                    <input type="password" autocomplete="new-password" id="seats_aero_api_key" name="seats_aero_api_key"
                            placeholder="{% if configured.seats_aero %}Configured (enter new value to change){% else %}Enter your Seats.aero API key{% endif %}">
                     <div class="help">Get from <a href="https://seats.aero/settings" target="_blank">seats.aero/settings</a>. Required for award search.</div>
                 </div>
 
                 <div class="form-group">
                     <label for="awardwallet_api_key">AwardWallet API Key</label>
-                    <input type="password" id="awardwallet_api_key" name="awardwallet_api_key"
+                    <input type="password" autocomplete="new-password" id="awardwallet_api_key" name="awardwallet_api_key"
                            placeholder="{% if configured.awardwallet %}Configured (enter new value to change){% else %}Enter your AwardWallet API key{% endif %}">
                     <div class="help">Get from <a href="https://business.awardwallet.com/profile/api" target="_blank">business.awardwallet.com</a>.</div>
                 </div>
@@ -108,21 +114,28 @@
 
                 <div class="form-group">
                     <label for="serpapi_api_key">SerpAPI Key</label>
-                    <input type="password" id="serpapi_api_key" name="serpapi_api_key"
+                    <input type="password" autocomplete="new-password" id="serpapi_api_key" name="serpapi_api_key"
                            placeholder="{% if configured.serpapi %}Configured (enter new value to change){% else %}Enter your SerpAPI key{% endif %}">
                     <div class="help">Get from <a href="https://serpapi.com" target="_blank">serpapi.com</a>. Required for positioning flight search. Free tier: 100 searches/month.</div>
                 </div>
 
                 <div class="form-group">
+                    <label for="award_travel_finder_key">Award Travel Finder Key</label>
+                    <input type="password" autocomplete="new-password" id="award_travel_finder_key" name="award_travel_finder_key"
+                           placeholder="{% if configured.atf %}Configured (enter new value to change){% else %}Enter your Award Travel Finder key{% endif %}">
+                    <div class="help">Get from <a href="https://awardtravelfinder.com" target="_blank">awardtravelfinder.com</a>. Used for British Airways, Cathay, Iberia, TAP and LifeMiles.</div>
+                </div>
+
+                <div class="form-group">
                     <label for="pushover_app_token">Pushover App Token</label>
-                    <input type="password" id="pushover_app_token" name="pushover_app_token"
+                    <input type="password" autocomplete="new-password" id="pushover_app_token" name="pushover_app_token"
                            placeholder="{% if configured.pushover %}Configured (enter new value to change){% else %}Enter your Pushover app token{% endif %}">
                     <div class="help">Create an app at <a href="https://pushover.net/api" target="_blank">pushover.net</a> to get your app token.</div>
                 </div>
 
                 <div class="form-group">
                     <label for="pushover_user_key">Pushover User Key</label>
-                    <input type="password" id="pushover_user_key" name="pushover_user_key"
+                    <input type="password" autocomplete="new-password" id="pushover_user_key" name="pushover_user_key"
                            placeholder="{% if configured.pushover %}Configured (enter new value to change){% else %}Enter your Pushover user key{% endif %}">
                     <div class="help">Your Pushover user key from your <a href="https://pushover.net" target="_blank">pushover.net</a> dashboard.</div>
                 </div>
@@ -146,7 +159,7 @@ AWARDWALLET_USER_ID=your-user-id
 SERPAPI_API_KEY=your-key
 PUSHOVER_APP_TOKEN=your-token
 PUSHOVER_USER_KEY=your-key</pre>
-            <div class="help" style="margin-top: 0.5rem;">Environment variables take precedence if set. Saved settings are stored in <code>credentials/settings.json</code>.</div>
+            <div class="help" style="margin-top: 0.5rem;">Keys saved on this page win over environment variables. They are stored in <code>credentials/settings.json</code>.</div>
         </div>
     </div>
 </body>

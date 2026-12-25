@@ -14,6 +14,7 @@ from fastapi.templating import Jinja2Templates
 
 from .. import award_search, balances, atf, estimate as est, pace, store
 from ..links import build_link, programs
+from ..settings import is_configured
 
 router = APIRouter()
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"), autoescape=True)
@@ -151,7 +152,7 @@ def _method_key(p: dict) -> str:
 
 
 def _todo(p: dict, pr: Optional[dict]) -> str:
-    key = bool(os.environ.get("SEATS_AERO_API_KEY"))
+    key = is_configured("seats_aero_api_key")
     if p["how"] == "service":
         return "Add a seats.aero Pro key." if (p.get("seats") or p.get("rooms")) and not key else \
                "Needs a second allowed source." if not (p.get("seats") or p.get("rooms")) else "Nothing. Open the link to confirm the seat."

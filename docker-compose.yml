@@ -7,11 +7,12 @@ services:
         ipv4_address: ${AWARD_IPV4:?set AWARD_IPV4 in .env}
     mac_address: "${AWARD_MAC:?set AWARD_MAC in .env}"
     volumes:
-      - ./credentials:/app/credentials:ro
+      - ./credentials:/app/credentials  # the Settings page saves keys here
       - ${AWARD_DATA:-./data}:/app/data  # balances and saved answers; lost on a rebuild without this
     environment:
       - SEATS_AERO_API_KEY=${SEATS_AERO_API_KEY:-}
       - AWARD_EXTENSION_TOKEN=${AWARD_EXTENSION_TOKEN:-}
+      - AWARD_SETTINGS_PASSWORD=${AWARD_SETTINGS_PASSWORD:-}
       - AWARD_API_TOKEN=${AWARD_API_TOKEN:-}
       - AWARD_CODES_URL=${AWARD_CODES_URL:-}
       - AWARD_CODES_TOKEN=${AWARD_CODES_TOKEN:-}

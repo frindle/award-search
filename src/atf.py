@@ -1,7 +1,6 @@
 """Award Travel Finder REST API for programs with an `atf` slug, off without AWARD_TRAVEL_FINDER_KEY.
 Docs (read 2026-12-24): GET /api/v1/{slug}/availability, header X-API-Key, free key = 50 calls a month and economy only.
 Runs only when you press the button; cached 24 h so one route and day costs one call."""
-import os
 import time
 from datetime import date
 from typing import Optional
@@ -10,6 +9,7 @@ import requests
 
 from . import store
 from .links import programs
+from .settings import get_setting
 
 BASE = "https://awardtravelfinder.com/api/v1"
 TTL = 86400
@@ -50,11 +50,11 @@ def parse_flights(j: dict) -> Optional[list]:
 def search(program: str, o: str, d: str, day: date, cabin: str, now: Optional[float] = None, session=None) -> dict:
     now = now or time.time()
     slug = programs().get(program, {}).get("atf")
-    key = os.environ.get("AWARD_TRAVEL_FINDER_KEY", "")
+    key = get_setting("award_travel_finder_key")
     if not slug:
         return {"ok": False, "reason": "no Award Travel Finder source for this program"}
     if not key:
-        return {"ok": False, "reason": "no Award Travel Finder key set (AWARD_TRAVEL_FINDER_KEY)"}
+        return {"ok": False, "reason": "no Award Travel Finder key set (add it on the Settings page or as AWARD_TRAVEL_FINDER_KEY)"}
     if any(h["program"] == program and h["origin"] == "atf" for h in store.get_obs("flight", o, d, day.isoformat(), cabin, max_age_s=TTL, now=now)):
         return {"ok": True, "cached": True}
     r = (session or requests).get(f"{BASE}/{slug}/availability", headers={"X-API-Key": key}, timeout=60,

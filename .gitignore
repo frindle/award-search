@@ -1,5 +1,6 @@
 credentials/*.yml
 credentials/*.yaml
+credentials/settings.*
 !credentials/*.example
 output/*.json
 __pycache__/

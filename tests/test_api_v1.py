@@ -132,6 +132,6 @@ def test_missing_key_is_never_reported_as_no_seats(monkeypatch, body):
     jid = c.post("/api/v1/search", json=body, headers=H).json()["id"]
     j = c.get(f"/api/v1/search/{jid}", headers=H).json()
     assert not [p["id"] for p in j["programs"] if p["status"] == "done"]
-    assert any("SEATS_AERO_API_KEY" in p["reason"] for p in j["programs"])
+    assert any("key is not set" in p["reason"] for p in j["programs"])
     if "estimate" in body:
         assert "SERPAPI_API_KEY" in str(j)

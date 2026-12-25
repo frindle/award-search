@@ -1,0 +1,1 @@
+{"name":"award-codes","private":true,"type":"module","scripts":{"test":"node --test src/handlers.test.js"}}

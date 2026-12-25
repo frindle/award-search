@@ -28,7 +28,7 @@ from ..alerts import (
 from ..links import seats_aero_url, programs as load_programs_config
 from ..settings import load_settings, save_settings
 from ..scheduled_runner import schedule_scheduler
-from . import award_routes, scheduled_routes
+from . import api_v1, award_routes, scheduled_routes
 
 
 search_results: Dict[str, Any] = {}
@@ -123,6 +123,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "src" / "webui" / "template
 scheduled_routes.init(templates)
 app.include_router(scheduled_routes.router)
 app.include_router(award_routes.router)
+app.include_router(api_v1.router)
 
 
 def _jinja2_format_number(value):

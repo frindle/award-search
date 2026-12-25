@@ -13,6 +13,7 @@ create table if not exists obs(id integer primary key, program text, kind text, 
 create table if not exists visits(program text, ts real);
 create table if not exists blocks(program text, ts real, status int, reason text);
 create table if not exists bal(program text primary key, amount int, source text, as_of real, ts real);
+create table if not exists jobs(id text primary key, kind text, params text, raw text, ts real);
 create table if not exists meta(k text primary key, v real);
 create table if not exists proof(program text primary key, ts real, note text);
 """
@@ -97,3 +98,19 @@ def meta_set(k: str, v: float) -> None:
     c = conn()
     with c:
         c.execute("insert or replace into meta values(?,?)", (k, v))
+
+
+def job_put(jid: str, kind: str, params: dict, raw, now: Optional[float] = None) -> None:
+    with conn() as c:
+        c.execute("insert or replace into jobs values(?,?,?,?,?)", (jid, kind, json.dumps(params), json.dumps(raw, default=str), now or time.time()))
+
+
+def job_get(jid: str) -> Optional[dict]:
+    r = conn().execute("select kind,params,raw,ts from jobs where id=?", (jid,)).fetchone()
+    return {"kind": r[0], "params": json.loads(r[1]), "raw": json.loads(r[2]), "ts": r[3]} if r else None
+
+
+def job_recent(kind: str, params: dict, max_age_s: float, now: Optional[float] = None) -> Optional[str]:
+    r = conn().execute("select id from jobs where kind=? and params=? and ts>? order by ts desc limit 1",
+                       (kind, json.dumps(params), (now or time.time()) - max_age_s)).fetchone()
+    return r[0] if r else None

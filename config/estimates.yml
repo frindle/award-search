@@ -1,0 +1,5 @@
+# Cash-fare estimates for programs with no allowed award source. Only on request (SerpAPI free plan: 250 searches a month).
+# points = (fare - taxes) / ratio. Google Flights fares include taxes; taxes are estimated as
+# fixed_usd + pct * fare (US domestic one-way: 5.60 segment fee + 7.5% excise). Correct the ratios with hand-measured pairs.
+southwest: {airline: Southwest, ratio: 0.014, fixed_usd: 5.60, pct: 0.075, link_program: southwest}
+jetblue:   {airline: JetBlue,   ratio: 0.013, fixed_usd: 5.60, pct: 0.075, link_program: jetblue}

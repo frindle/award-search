@@ -160,3 +160,16 @@ uvicorn src.webui.app:app --reload --port 8000
 # Run CLI
 python -m src.cli --help
 ```
+## JSON API for scripts and Claude Code
+
+Read-only. Off (404) until `AWARD_API_TOKEN` is set on the server. Interactive reference: `/docs` (FastAPI's `/openapi.json`).
+
+```
+curl -s -H "Authorization: Bearer $AWARD_API_TOKEN" https://award.example.invalid/api/v1/programs
+curl -s -X POST -H "Authorization: Bearer $AWARD_API_TOKEN" -H 'content-type: application/json' \
+  -d '{"from":"JFK","to":"LHR","date":"2027-03-10","cabin":"business","estimate":["jetblue"]}' \
+  https://award.example.invalid/api/v1/search          # returns {"id": "..."}
+curl -s -H "Authorization: Bearer $AWARD_API_TOKEN" https://award.example.invalid/api/v1/search/ID
+```
+
+Per program the status is `done`, `needs_browser` (open the link with the extension on; the same id then shows the result), `link_only` or `error`. Results marked `"estimate": true` come from a cash fare, not an award price.

@@ -68,3 +68,9 @@ test('oversize mail dropped', async () => {
   await handleEmail(m, env(k));
   assert.equal(k.m.size, 0);
 });
+test('alias-forwarded mail counts as its original sender', async () => {
+  const k = kv();
+  const body = 'X-AnonAddy-Original-Sender: no-reply@united.com\r\n\r\nYour verification code is 483920';
+  await handleEmail({ raw: new Response(`From: "United" <alias+no-reply=united.com@alias.example>\r\n${body}`).body }, env(k));
+  assert.deepEqual([...k.m.keys()], ['code:united']);
+});

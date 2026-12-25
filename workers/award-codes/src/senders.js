@@ -41,7 +41,7 @@ export const CONFIRM_DOMAINS = [
   'google.com', 'gmail.com', 'outlook.com', 'live.com', 'microsoft.com', 'yahoo.com',
   'icloud.com', 'apple.com', 'proton.me', 'protonmail.com', 'fastmail.com', 'fastmail.fm',
   'simplelogin.io', 'simplelogin.com', 'addy.io', 'anonaddy.com', 'duck.com', 'mozilla.com',
-  'firefox.com', 'cloudflare.com',
+  'firefox.com', 'cloudflare.com', 'tuta.com', 'tutanota.com', 'tutao.de',
 ];
 
 export const hostMatches = (host, domain) => host === domain || host.endsWith('.' + domain);

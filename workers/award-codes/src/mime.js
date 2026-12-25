@@ -49,9 +49,10 @@ export function htmlToText(h) {
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
 }
 
+const hostOf = (v) => ((/<([^>]+)>/.exec(v || '')?.[1] || (v || '').trim()).split('@').pop() || '').toLowerCase().replace(/[^a-z0-9.-]/g, '');
+
+// addy.io rewrites From to the alias and puts the real sender in its own header.
 export function parseMail(raw) {
   const { headers } = splitHead(raw);
-  const from = /<([^>]+)>/.exec(headers.from || '')?.[1] || (headers.from || '').trim();
-  const host = (from.split('@')[1] || '').toLowerCase().replace(/[^a-z0-9.-]/g, '');
-  return { fromHost: host, text: textOf(raw) };
+  return { fromHost: hostOf(headers['x-anonaddy-original-sender'] || headers.from), text: textOf(raw) };
 }

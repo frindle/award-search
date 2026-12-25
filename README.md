@@ -118,27 +118,13 @@ docker run --rm -v $(pwd)/credentials:/app/credentials:ro award-search python -m
 | `PUSHOVER_APP_TOKEN` | Pushover app token | For alert notifications |
 | `PUSHOVER_USER_KEY` | Pushover user key | For alert notifications |
 
-## Docker Compose (optional)
+## Docker Compose
 
-```yaml
-services:
-  award-search:
-    build: .
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./credentials:/app/credentials:ro
-    environment:
-      - SEATS_AERO_API_KEY=${SEATS_AERO_API_KEY}
-      - AWARDWALLET_API_KEY=${AWARDWALLET_API_KEY}
-      - AWARDWALLET_USER_ID=${AWARDWALLET_USER_ID}
-      - SERPAPI_API_KEY=${SERPAPI_API_KEY}
-      - PUSHOVER_APP_TOKEN=${PUSHOVER_APP_TOKEN}
-      - PUSHOVER_USER_KEY=${PUSHOVER_USER_KEY}
-```
+`docker-compose.yml` gives the container its own fixed address on an existing Docker network named `br0`. To use a host port instead, replace `networks` and `mac_address` with `ports: ["8000:8000"]`.
 
 ```bash
-docker-compose up -d
+cp .env.example .env   # fill in AWARD_IPV4, AWARD_MAC and your keys
+docker compose up -d --build
 ```
 
 ## Supported Programs

@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from .. import award_search, balances, pace, store
+from .. import award_search, balances, estimate as est, pace, store
 from ..links import build_link, programs
 
 router = APIRouter()
@@ -64,7 +64,7 @@ async def search(request: Request):
     q = request.query_params
     form = {"origin": q.get("origin", ""), "dest": q.get("dest", ""), "day": q.get("day", ""), "cabin": q.get("cabin", "business"),
             "people": _int(q.get("people"), 1, 9, 1), "flex": _int(q.get("flex"), 0, 7, 0)}
-    result, error = None, None
+    result, error = None, (q.get("est") or "")[:160] or None
     try:
         origin, dest, day = _airport(form["origin"]), _airport(form["dest"]), _date(form["day"])
         if form["cabin"] not in CABINS:
@@ -268,3 +268,20 @@ async def balances_save(request: Request):
     except ValueError:
         raise HTTPException(400, "Enter a whole number of points for a listed program.")
     return RedirectResponse("/balances?saved=" + prog, status_code=303)
+
+
+@router.post("/estimate")
+async def estimate_now(request: Request):
+    """Runs one SerpAPI search for Southwest or JetBlue, then returns to the same search page."""
+    if not _same_origin(request):
+        raise HTTPException(403, "same-origin only")
+    f = {k: v[0] for k, v in parse_qs((await request.body()).decode("utf-8", "replace")).items()}
+    if f.get("program") not in est.config():
+        raise HTTPException(400)
+    try:
+        o, d, day = _airport(f.get("o")), _airport(f.get("d")), _date(f.get("day", ""))
+    except (ValueError, HTTPException):
+        raise HTTPException(400, "bad search") from None
+    r = est.estimate(f["program"], o, d, day)
+    q = urlencode({"origin": o, "dest": d, "day": day.isoformat(), "cabin": f.get("cab") if f.get("cab") in CABINS else "business", "est": "" if r["ok"] else r["reason"][:120]})
+    return RedirectResponse("/search?" + q, status_code=303)

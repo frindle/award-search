@@ -81,3 +81,12 @@ def test_ingest_uses_the_search_the_program_was_opened_from():
     c.get("/go/alaska?o=HKG&d=JFK&day=2027-03-10&cab=business", headers={"Sec-Fetch-Site": "same-origin"}, follow_redirects=False)
     assert c.post("/api/ingest", json=body, headers=H).status_code == 200
     assert store.get_obs("flight", "HKG", "JFK", "2027-03-10", "business")
+
+
+def test_estimate_button_redirects_back_with_a_reason_when_no_key(monkeypatch):
+    monkeypatch.delenv("SERPAPI_API_KEY", raising=False)
+    h = {"Sec-Fetch-Site": "same-origin", "content-type": "application/x-www-form-urlencoded"}
+    r = c.post("/estimate", content="program=southwest&o=JFK&d=LAX&day=2027-03-10&cab=economy", headers=h, follow_redirects=False)
+    assert r.status_code == 303 and "SERPAPI_API_KEY" in r.headers["location"].replace("%28", "(")
+    assert c.post("/estimate", content="program=delta&o=JFK&d=LAX&day=2027-03-10", headers=h).status_code == 400
+    assert c.post("/estimate", content="program=southwest", headers={"content-type": h["content-type"]}).status_code == 403

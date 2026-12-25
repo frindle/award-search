@@ -10,7 +10,7 @@ import time
 from datetime import date, timedelta
 from typing import List, Optional
 
-from . import balances, calendars, pace, store, transfer_partners as tp
+from . import balances, calendars, estimate as est, pace, store, transfer_partners as tp
 from .links import build_link, programs
 from .rooms_aero import RoomsAeroClient
 from .seats_aero import CABIN_LETTER, SeatsAeroClient, SeatsAeroError
@@ -105,6 +105,12 @@ def flight_search(origin: str, dest: str, day: date, cabin: str = "business", pe
             st, why = _not_searched_reason(p, svc_err != "no key")
             out.append(_finish(p, st, why, [], link, now))
     out.sort(key=lambda r: (ORDER[r["state"]], r["rows"][0]["banks"][0]["points"] if r["rows"] and r["rows"][0]["banks"] else 0))
+    est_cfg = est.config()
+    for p in out:
+        if p["id"] in est_cfg:  # cached cash-fare estimates only; a SerpAPI search runs only when the button is pressed
+            hit = [h for h in store.get_obs("estimate", origin, dest, day.isoformat(), "economy", max_age_s=est.TTL, now=now) if h["program"] == p["id"]]
+            p["estimates"] = hit[0]["rows"] if hit else []
+            p["can_estimate"] = True
     _attach_cover(out)
     return {"programs": out, "notes": notes, "query": dict(origin=origin, dest=dest, day=day.isoformat(), cabin=cabin, people=people)}
 

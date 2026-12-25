@@ -19,6 +19,10 @@
     <span class="meta">{% if r.via=='program' %}<span class="tag prog">from the program</span>{% else %}<span class="tag">from a service</span>{% endif %} data {{ r.age_s|ago if r.age_s is not none else 'age not given' }}</span>{{ cover(r) }}</div>
   {% endif %}
 {% endfor %}
+{% if p.can_estimate %}<div class="row"><span class="tag">estimate</span>
+{% for e in p.estimates %}<span class="m">about {{ '{:,}'.format(e.miles) }} points (estimate)</span><span class="meta">from a cash fare of {{ e.cash }} {{ e.currency }}, {{ e.basis }}</span>{% else %}<span class="meta">No cash-fare estimate yet.</span>{% endfor %}
+<form method="post" action="/estimate"><input type="hidden" name="program" value="{{ p.id }}"><input type="hidden" name="o" value="{{ result.query.origin }}"><input type="hidden" name="d" value="{{ result.query.dest }}"><input type="hidden" name="day" value="{{ result.query.day }}"><input type="hidden" name="cab" value="{{ result.query.cabin }}"><button type="submit">Estimate from the cash fare</button></form>
+<span class="meta">Uses one of 250 monthly searches. An estimate, not an award price.</span></div>{% endif %}
 {% if p.rows|length > 4 %}<span class="meta">and {{ p.rows|length - 4 }} more at the program.</span>{% endif %}
 {% if p.pace and not p.pace.ok %}<span class="meta">Opening paused: {{ p.pace.reason }}, about {{ (p.pace.wait_s/60)|round(0,'ceil')|int }} min.</span>
 {% else %}<a class="open" href="/go/{{ p.id }}?{{ goq }}" rel="noopener noreferrer" target="_blank">Open {{ p.name }}</a>

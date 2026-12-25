@@ -1,6 +1,6 @@
 {% macro cover(r) %}{% if r.cover is defined %}<span class="meta cover">{% if r.cover.held is none %}Holding: unknown. <a href="/balances">Add it</a>{% elif r.cover.short == 0 %}You hold {{ '{:,}'.format(r.cover.held) }}: enough{% else %}You hold {{ '{:,}'.format(r.cover.held) }}, short by {{ '{:,}'.format(r.cover.short) }}.{% for b in r.cover.banks %} {{ b.bank|capitalize }}: move {{ '{:,}'.format(b.need) }}{% if b.covers is none %} (balance unknown){% elif b.covers %} (covered){% else %} (not enough){% endif %}{% endfor %}{% endif %}</span>{% endif %}{% endmacro %}
 {% set labels = {'seats':'Seats','none':'No seats','needs_signin':'Needs sign-in','not_searched':'Not searched','failed':'Failed'} %}
-{% set glyph = {'seats':'✓','none':'∅','needs_signin':'⚿','not_searched':'?','failed':'!'} %}
+{% set glyph = {'seats':'✓','none':'∅','needs_signin':'→','not_searched':'?','failed':'!'} %}
 <details class="p s-{{ p.state }}" {% if p.state in ('seats','failed') %}open{% endif %}>
 <summary><span class="badge" aria-hidden="true">{{ glyph[p.state] }}</span>
 <span class="nm">{{ p.name }}</span><span class="meta">{{ labels[p.state] }}</span>

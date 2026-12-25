@@ -28,6 +28,7 @@ nav.tabs a[aria-current=page]{background:var(--blue);color:var(--blue-ink)}
 .minor{display:flex;gap:16px}.minor a{color:var(--mute);font-size:.95rem}
 form.q{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:12px;grid-template-columns:1fr 1fr}
 form.q .full{grid-column:1/-1}
+form.q label{min-width:0}form.q input,form.q select{width:100%;box-sizing:border-box;min-width:0}
 label{display:grid;gap:4px;font-weight:600;font-size:.95rem}
 input,select{font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);min-height:48px}
 input.code{font-size:1.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
@@ -68,3 +69,4 @@ a.open{display:inline-block;padding:10px 14px;border:2px solid var(--blue);borde
 table.st{width:100%;border-collapse:collapse}table.st td,table.st th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:.95rem}
 @media (max-width:560px){form.q{grid-template-columns:1fr}.pass{grid-template-columns:1fr}.pass .stub{border-left:0;border-top:2px dashed var(--line);text-align:left}table.st thead{display:none}table.st tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}table.st td{display:block;border:0;padding:2px 8px}}
 @media (prefers-reduced-motion:no-preference){.p>summary{transition:background .15s}}
+table.st td:nth-child(3){white-space:nowrap}

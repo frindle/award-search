@@ -8,10 +8,11 @@ import time
 from datetime import date, datetime, timedelta
 from typing import Optional
 
+import requests
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .. import award_search, balances, estimate as est, pace, store
+from .. import atf, award_search, balances, estimate as est, pace, store
 from ..links import build_link, programs
 from ..rooms_aero import RoomsAeroClient
 from ..seats_aero import SeatsAeroAvailability, SeatsAeroClient, SeatsAeroError
@@ -111,6 +112,8 @@ def _status(p: dict) -> dict:
         s = "link_only"
     out = {"id": p["id"], "name": p["name"], "status": s, "reason": reason, "link": p["link"], "terms": p["terms"],
            "results": [_row(p, r) for r in p["rows"]]}
+    if p.get("cash_rate"):
+        out["cash_rate"] = p["cash_rate"]  # points = cash price * points; an estimate unless exact
     if s == "needs_browser" and not p["pace"]["ok"]:
         out["retry_in_s"] = p["pace"]["wait_s"]
         out["reason"] = (reason + " " if reason else "") + f"Opening paused: {p['pace']['reason']}."
@@ -142,6 +145,9 @@ def _build(job: dict) -> dict:
                 q["estimates"] = [{**r, "estimate": True, "source": "cash fare estimate", "link": q["link"]} for r in e["rows"]]
             elif q["id"] == e["program"]:
                 q["estimate_reason"] = e["reason"]
+    for q in progs:
+        if q["id"] in raw.get("atf", {}):
+            q["atf_reason"] = raw["atf"][q["id"]]
     return {"programs": progs, "notes": res["notes"], "query": par}
 
 
@@ -152,7 +158,7 @@ def list_programs(request: Request):
     out = []
     for pid, p in programs().items():
         pr = proofs.get(pid)
-        out.append({"id": pid, "name": p["name"], "kind": p["kind"], "method": p["how"], "terms": p["terms"],
+        out.append({"id": pid, "name": p["name"], "kind": p["kind"], "method": p["how"], "terms": p["terms"], "atf": bool(p.get("atf")),
                     "last_success": pr["ts"] if pr else None, "pace": pace.state(p)})
     return out
 
@@ -190,7 +196,8 @@ async def start(request: Request):
     except (KeyError, ValueError, TypeError):
         raise HTTPException(400, "bad search: need from, to, date, cabin or place, check_in") from None
     ests = [e for e in (b.get("estimate") or []) if e in est.config()] if kind == "flights" else []
-    key = {**par, "estimate": ests}
+    atfs = [a for a in (b.get("atf") or []) if programs().get(a, {}).get("atf")] if kind == "flights" else []  # each uses one of 50 monthly calls
+    key = {**par, "estimate": ests, "atf": atfs}
     jid = store.job_recent(kind, key, CACHE_S)
     if not jid:
         jid = secrets.token_urlsafe(9)
@@ -202,6 +209,13 @@ async def start(request: Request):
                 raw["seats"], raw["err"] = rec.items, rec.err
                 for e in ests:
                     raw["estimates"][e] = {"program": e, **est.estimate(e, par["from"], par["to"], day, client=serp_client())}
+                for a in atfs:
+                    try:
+                        r = atf.search(a, par["from"], par["to"], day, par["cabin"])
+                    except requests.RequestException:
+                        r = {"ok": False, "reason": "Award Travel Finder could not be reached"}
+                    if not r["ok"]:
+                        raw.setdefault("atf", {})[a] = r["reason"]
             else:
                 rec = _RecRooms(rooms_client())
                 award_search.hotel_search(par["place"], ci, par["nights"], 1, client=rec)

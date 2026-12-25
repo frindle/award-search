@@ -24,11 +24,11 @@
   {% set found = progs|selectattr('state','equalto','seats')|list %}
   {% if found %}{% set top = found[0] %}{% set r0 = top.rows[0] %}
   <div class="pass" aria-label="Best answer">
-    <div class="main"><span class="meta">Cheapest way to pay</span>
+    <div class="main"><span class="meta">{{ 'Cheapest way to pay' if r0.banks else 'Seats found' }}</span>
       <h2>{{ top.name }}</h2>
       {% if top.kind == 'hotel' %}<div>{{ r0.name }}, {{ r0.city }}</div>{% else %}<div>{{ result.query.origin }} to {{ result.query.dest }} · {{ r0.date }} · {{ result.query.cabin }}</div>{% endif %}
       {% if r0.banks %}<div>{{ r0.banks[0].bank|capitalize }} points {{ '{:,}'.format(r0.banks[0].points) }}</div>{% endif %}</div>
-    <div class="stub"><span class="big">{{ '{:,}'.format(r0.points if top.kind=='hotel' else r0.miles) }}</span><span class="meta">{{ 'points' if top.kind=='hotel' else 'miles' }}</span></div>
+    <div class="stub">{% if r0.points or r0.miles %}<span class="big">{{ '{:,}'.format(r0.points or r0.miles) }}</span><span class="meta">{{ 'points' if top.kind=='hotel' else 'miles' }}</span>{% else %}<span class="meta">price not in this source</span>{% endif %}</div>
   </div>
   <p class="warn">Confirm the seat at the program first. Transfers cannot be undone.</p>
   {% else %}

@@ -44,9 +44,9 @@ def _attach_cover(progs: list) -> None:
 
 
 def _finish(p: dict, state: str, reason: str, rows: list, link: str, now: float) -> dict:
-    rows.sort(key=lambda r: (r["banks"][0]["points"] if r["banks"] else 10**9, r["miles"]))
+    rows.sort(key=lambda r: (r["banks"][0]["points"] if r["banks"] else 10**9, r["miles"] or 10**9))
     return {"id": p["id"], "name": p["name"], "kind": p["kind"], "how": p["how"], "state": state, "reason": reason,
-            "rows": rows, "link": link, "link_kind": p.get("link_kind"), "terms": p["terms"], "pace": pace.state(p, now)}
+            "rows": rows, "link": link, "link_kind": p.get("link_kind"), "terms": p["terms"], "cash_rate": p.get("cash_rate"), "pace": pace.state(p, now)}
 
 
 def _not_searched_reason(p: dict, have_key: bool) -> tuple:

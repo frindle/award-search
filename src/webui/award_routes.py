@@ -336,7 +336,7 @@ async def estimate_now(request: Request):
 
 @router.post("/atf")
 async def atf_now(request: Request):
-    """One Award Travel Finder call (British Airways), then back to the same search page."""
+    """One Award Travel Finder call, then back to the same search page."""
     if not _same_origin(request):
         raise HTTPException(403, "same-origin only")
     f = {k: v[0] for k, v in parse_qs((await request.body()).decode("utf-8", "replace")).items()}

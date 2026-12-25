@@ -5,6 +5,7 @@ services:
       - award-net
     volumes:
       - ./credentials:/app/credentials:ro
+      - ./data:/app/data  # balances and saved answers; lost on a rebuild without this
     environment:
       - SEATS_AERO_API_KEY=${SEATS_AERO_API_KEY:-}
       - AWARD_EXTENSION_TOKEN=${AWARD_EXTENSION_TOKEN:-}

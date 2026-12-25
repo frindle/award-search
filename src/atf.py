@@ -1,4 +1,4 @@
-"""Award Travel Finder REST API: British Airways only, off without AWARD_TRAVEL_FINDER_KEY.
+"""Award Travel Finder REST API for programs with an `atf` slug, off without AWARD_TRAVEL_FINDER_KEY.
 Docs (read 2026-12-24): GET /api/v1/{slug}/availability, header X-API-Key, free key = 50 calls a month and economy only.
 Runs only when you press the button; cached 24 h so one route and day costs one call."""
 import os
@@ -16,17 +16,34 @@ TTL = 86400
 CAB = {"economy", "premium", "business", "first"}
 
 
-def parse_flights(j: dict) -> list:
+def _cabin(v) -> str:
+    cab = str(v or "").lower().replace(" ", "").replace("_", "")
+    return {"premiumeconomy": "premium"}.get(cab, cab)
+
+
+def _points(v) -> Optional[int]:
+    return int(v) if isinstance(v, (int, float)) and v > 0 else None
+
+
+def parse_flights(j: dict) -> Optional[list]:
+    """None = the answer had neither flights nor a cabin summary, so it says nothing about seats. miles None = price not given."""
+    data = j.get("data") or {}
+    day = data.get("availability") if isinstance(data.get("availability"), dict) else {}
+    if not j.get("success") or ("flights" not in data and "cabins" not in day):
+        return None
     out = []
-    for f in (j.get("data") or {}).get("flights") or []:
-        cab = str(f.get("cabin") or "").lower().replace(" ", "")
-        cab = {"premiumeconomy": "premium"}.get(cab, cab)
-        pts = f.get("points")
-        if cab not in CAB or not isinstance(pts, (int, float)) or pts <= 0 or not f.get("date"):
+    for f in data.get("flights") or []:
+        cab = _cabin(f.get("cabin"))
+        if cab not in CAB or not f.get("date") or (f.get("seats_reported") and f.get("seats") == 0):
             continue
-        out.append({"date": str(f["date"])[:10], "cabin": cab, "miles": int(pts), "taxes": f.get("taxes"), "currency": str(f.get("taxes_currency") or "")[:3],
+        out.append({"date": str(f["date"])[:10], "cabin": cab, "miles": _points(f.get("points")), "taxes": f.get("taxes"), "currency": str(f.get("taxes_currency") or "")[:3],
                     "seats": f.get("seats") if f.get("seats_reported") else None,
-                    "airlines": [str(f.get("operating_carrier") or f.get("airline_code") or "BA")[:3]], "direct": f.get("stops") == 0})
+                    "airlines": [str(c)[:3] for c in [f.get("operating_carrier") or f.get("airline_code")] if c], "direct": f.get("stops") == 0})
+    listed = {x["cabin"] for x in out}
+    for name, v in (day.get("cabins") or {}).items():  # the flight list can be empty although the day has seats
+        if _cabin(name) in CAB - listed and v.get("available") and day.get("date"):
+            out.append({"date": str(day["date"])[:10], "cabin": _cabin(name), "miles": _points(v.get("points")), "taxes": v.get("taxes"),
+                        "currency": str(v.get("taxes_currency") or "")[:3], "seats": v.get("seats"), "airlines": [], "direct": None})
     return out
 
 
@@ -50,8 +67,10 @@ def search(program: str, o: str, d: str, day: date, cabin: str, now: Optional[fl
     left = (j.get("usage") or {}).get("remaining_calls")
     if left is not None:
         store.meta_set("atf_left", float(left))
+    if parse_flights(j) is None:
+        return {"ok": False, "reason": "Award Travel Finder's answer was not in the documented form"}
     rows = [x for x in parse_flights(j) if x["cabin"] == cabin]
-    store.add_obs(program, "flight", o, d, day.isoformat(), cabin, [{k: v for k, v in x.items() if k != "cabin"} for x in rows], "atf", now)
     if not rows and (j.get("usage") or {}).get("cabin_access") == "economy" and cabin != "economy":
         return {"ok": False, "reason": "a free key only returns economy"}
+    store.add_obs(program, "flight", o, d, day.isoformat(), cabin, [{k: v for k, v in x.items() if k != "cabin"} for x in rows], "atf", now)
     return {"ok": True, "rows": rows, "left": left}

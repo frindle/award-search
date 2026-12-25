@@ -42,7 +42,7 @@ Create these files in the `credentials/` folder OR set environment variables:
 | Pushover | `pushover.yml` | `PUSHOVER_APP_TOKEN`, `PUSHOVER_USER_KEY` | [pushover.net](https://pushover.net/api) |
 | Extension and API | none (env only) | `AWARD_EXTENSION_TOKEN` (browser extension), `AWARD_API_TOKEN` (JSON API for scripts) | make up a long random string for each |
 | Mailbox | none (env only) | `AWARD_CODES_URL`, `AWARD_CODES_TOKEN` | your own mailbox Worker |
-| Award Travel Finder | none (env only) | `AWARD_TRAVEL_FINDER_KEY` | British Airways only; off without the key |
+| Award Travel Finder | none (env only) | `AWARD_TRAVEL_FINDER_KEY` | British Airways, Cathay, Iberia, TAP, LifeMiles, United, Aeroplan and JetBlue, one call per button press; off without the key |
 
 Example `credentials/seats_aero.yml`:
 ```yaml

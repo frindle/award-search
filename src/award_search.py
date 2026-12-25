@@ -10,11 +10,12 @@ import time
 from datetime import date, timedelta
 from typing import List, Optional
 
-from . import balances, pace, store, transfer_partners as tp
+from . import balances, calendars, pace, store, transfer_partners as tp
 from .links import build_link, programs
 from .rooms_aero import RoomsAeroClient
 from .seats_aero import CABIN_LETTER, SeatsAeroClient, SeatsAeroError
 
+WYNDHAM_FIXED = " Wyndham prices are fixed by category: 5,000, 15,000, 30,000 or 45,000 points per bedroom per night (since 15 Sep 2026)."
 STATES = ("seats", "none", "not_searched", "needs_signin", "failed")
 ORDER = {s: i for i, s in enumerate(STATES)}
 
@@ -80,6 +81,7 @@ def flight_search(origin: str, dest: str, day: date, cabin: str = "business", pe
     except SeatsAeroError as e:
         svc_err = str(e)
         notes.append(svc_err)
+    calendars.refresh(origin, dest, day, cabin, now)  # nothing runs unless a calendar adapter is switched on
     obs = {o["program"]: o for o in store.get_obs("flight", origin, dest, day.isoformat(), cabin, now=now)}
     out = []
     for pid, p in programs().items():
@@ -131,7 +133,7 @@ def hotel_search(location: str, checkin: date, nights: int = 1, people: int = 1,
         if rows:
             r = _finish(p, "seats", "", [], link, now); r["rows"] = rows
         elif p.get("rooms") and not err:
-            r = _finish(p, "none", "Rooms.aero has no award rooms for these dates.", [], link, now)
+            r = _finish(p, "none", "Rooms.aero has no award rooms for these dates." + (WYNDHAM_FIXED if pid == "wyndham" else ""), [], link, now)
         elif p.get("rooms") and err != "no key":
             r = _finish(p, "failed", err, [], link, now)
         else:

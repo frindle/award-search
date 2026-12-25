@@ -1,0 +1,70 @@
+/* Wayfinding look: signage blue for the one action, state shapes that differ by more than colour. */
+:root{
+  --paper:#f2f4f7;--card:#fff;--ink:#101828;--mute:#566074;--line:#d3d9e2;
+  --blue:#0a47b0;--blue-ink:#fff;
+  --seats:#0b6b41;--seats-bg:#e5f4ec;
+  --none:#566074;--none-bg:#eef0f4;
+  --signin:#5b2fa0;--signin-bg:#efe8fa;
+  --nots:#8a5a00;--nots-bg:#fff6e0;
+  --fail:#b3261e;--fail-bg:#fde8e6;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#0e131c;--card:#171e2b;--ink:#eef1f6;--mute:#a3adc0;--line:#2d384b;
+  --blue:#6fa0ff;--blue-ink:#071225;
+  --seats:#5fd49a;--seats-bg:#10291f;--none:#a3adc0;--none-bg:#1d2533;
+  --signin:#c3a3ff;--signin-bg:#26193d;--nots:#f0c25c;--nots-bg:#2b2310;--fail:#ff8d84;--fail-bg:#34171a;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible Next","Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}
+.wrap{max-width:780px;margin:0 auto;padding:16px 16px 64px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0 16px}
+header.top b{font-size:1.1rem;letter-spacing:.01em;margin-right:auto}
+nav.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+nav.tabs a{padding:8px 18px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:600}
+nav.tabs a[aria-current=page]{background:var(--blue);color:var(--blue-ink)}
+.minor{display:flex;gap:16px}.minor a{color:var(--mute);font-size:.95rem}
+form.q{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:12px;grid-template-columns:1fr 1fr}
+form.q .full{grid-column:1/-1}
+label{display:grid;gap:4px;font-weight:600;font-size:.95rem}
+input,select{font:inherit;padding:12px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);min-height:48px}
+input.code{font-size:1.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+button.go{font:inherit;font-weight:700;font-size:1.1rem;min-height:56px;border:0;border-radius:8px;background:var(--blue);color:var(--blue-ink);cursor:pointer}
+button.go:hover{filter:brightness(1.08)}
+.err{background:var(--fail-bg);color:var(--fail);border:2px solid var(--fail);border-radius:8px;padding:12px;margin:16px 0;font-weight:600}
+/* the answer: boarding-pass stub */
+.pass{margin:20px 0;background:var(--card);border:2px solid var(--seats);border-radius:var(--r);display:grid;grid-template-columns:1fr auto;position:relative}
+.pass .main{padding:16px 20px}
+.pass .stub{padding:16px 20px;border-left:2px dashed var(--line);display:grid;align-content:center;gap:2px;text-align:right}
+.pass h2{margin:0;font-size:1.9rem;line-height:1.15}
+.pass .big{font-size:2.2rem;font-weight:800;color:var(--seats)}
+.pass.nothing{border-color:var(--line)}
+.pass.nothing h2{font-size:1.3rem}
+.warn{background:var(--nots-bg);border-left:6px solid var(--nots);padding:10px 14px;border-radius:6px;font-weight:600;margin:12px 0}
+section.grp{margin:28px 0}
+section.grp>h3{margin:0 0 8px;font-size:1.15rem;display:flex;align-items:center;gap:8px}
+.badge{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:6px;font-weight:800;font-size:.9rem;padding:0 6px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:8px 0;border-left:8px solid var(--line)}
+.p>summary,.p>.hd{list-style:none;cursor:pointer;padding:12px 14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.p>summary::-webkit-details-marker{display:none}
+.p .nm{font-weight:700;margin-right:auto}.p .why{color:var(--mute);font-size:.95rem;width:100%}
+.p .body{padding:0 14px 14px;display:grid;gap:10px}
+.s-seats{border-left-color:var(--seats)}.s-seats .badge{background:var(--seats-bg);color:var(--seats)}
+.s-none{border-left-color:var(--none);border-left-style:double}.s-none .badge{background:var(--none-bg);color:var(--none)}
+.s-needs_signin{border-left-color:var(--signin);background:linear-gradient(var(--signin-bg),var(--signin-bg))}.s-needs_signin .badge{background:var(--signin);color:var(--card)}
+.s-not_searched{border-style:dashed;border-left-style:dashed;border-left-color:var(--nots);border-width:2px;border-left-width:8px}.s-not_searched .badge{background:var(--nots-bg);color:var(--nots)}
+.s-failed{border:2px solid var(--fail);border-left-width:8px;background:var(--fail-bg)}.s-failed .badge{background:var(--fail);color:var(--card)}
+.row{display:grid;gap:4px;padding:10px;background:var(--paper);border-radius:8px}
+.row .m{font-size:1.25rem;font-weight:800}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);border-radius:6px;padding:2px 8px;font-size:.92rem}
+.chip.best{border-color:var(--seats);font-weight:700}
+.meta{color:var(--mute);font-size:.92rem}
+.tag{font-size:.85rem;border-radius:4px;padding:1px 6px;border:1px solid var(--line)}
+.tag.prog{border-color:var(--seats);color:var(--seats)}
+a.open{display:inline-block;padding:10px 14px;border:2px solid var(--blue);border-radius:8px;font-weight:700;text-decoration:none;min-height:44px}
+table.st{width:100%;border-collapse:collapse}table.st td,table.st th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:.95rem}
+@media (max-width:560px){form.q{grid-template-columns:1fr}.pass{grid-template-columns:1fr}.pass .stub{border-left:0;border-top:2px dashed var(--line);text-align:left}table.st thead{display:none}table.st tr{display:block;padding:8px 0;border-bottom:1px solid var(--line)}table.st td{display:block;border:0;padding:2px 8px}}
+@media (prefers-reduced-motion:no-preference){.p>summary{transition:background .15s}}

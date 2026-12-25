@@ -10,7 +10,7 @@ from starlette.responses import RedirectResponse
 import uuid
 
 from ..airport_groups import list_groups
-from ..search.programs.base import load_programs_config
+from ..links import programs as load_programs_config
 from ..scheduled_runner import run_schedule
 from ..transfer_partners import list_partners
 

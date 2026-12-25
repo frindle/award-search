@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Award search{% endblock %}</title>
+<link rel="stylesheet" href="/static/award.css">
+</head><body><div class="wrap">
+<header class="top"><b>Award search</b>
+<nav class="tabs" aria-label="Search type">
+<a href="/" {% if tab=='flights' %}aria-current="page"{% endif %}>Flights</a>
+<a href="/hotels" {% if tab=='hotels' %}aria-current="page"{% endif %}>Hotels</a>
+<a href="/status" {% if tab=='status' %}aria-current="page"{% endif %}>Status</a></nav>
+<div class="minor"><a href="/settings">Settings</a></div></header>
+<main>{% block body %}{% endblock %}</main>
+</div></body></html>

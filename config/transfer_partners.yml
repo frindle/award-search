@@ -1,0 +1,45 @@
+# Transfer partners of Chase Ultimate Rewards, Amex Membership Rewards (US) and Bilt.
+# ratio = [points you give, miles you get]. time = typical transfer time.
+# Source: AwardWallet public feed (24 Dec 2026) checked against Bilt's help page (10 Dec 2026),
+# Amex's article (15 Oct 2026) and Chase's article (undated). Re-check before moving points.
+# Use the AwardWallet feed only to warn about a changed ratio (see src/transfer_partners.py):
+# showing its data needs their affiliate links.
+as_of: 2026-12-24
+banks: {chase: Chase, amex: Amex, bilt: Bilt}
+programs:
+  aer_lingus:      {chase: {ratio: [1, 1], time: instant}, amex: {ratio: [1, 1], time: instant}, bilt: {ratio: [1, 1]}}
+  aeromexico:      {amex: {ratio: [1, 1.6], time: instant}}
+  aeroplan:        {chase: {ratio: [1, 1], time: "~47 min"}, amex: {ratio: [1, 1], time: instant}, bilt: {ratio: [1, 1]}}
+  flying_blue:     {chase: {ratio: [1, 1], time: instant}, amex: {ratio: [1, 1], time: instant}, bilt: {ratio: [1, 1]}}
+  alaska:          {bilt: {ratio: [1, 1], time: "~9 h"}}
+  ana:             {amex: {ratio: [1, 1], time: "~2 days"}}
+  lifemiles:       {amex: {ratio: [1, 1], time: instant}, bilt: {ratio: [1, 1]}}
+  british_airways: {chase: {ratio: [1, 1], time: instant}, amex: {ratio: [1, 1], time: instant}, bilt: {ratio: [1, 1]}}
+  cathay:          {chase: {ratio: [1, 1], note: "added 18 Nov 2026; only in AwardWallet, not yet in Chase's article"}, amex: {ratio: [5, 4], time: "~8 h"}, bilt: {ratio: [1, 1]}}
+  delta:           {amex: {ratio: [1, 1], time: instant}}
+  emirates:        {amex: {ratio: [5, 4], time: instant}, bilt: {ratio: [1, 1]}}
+  etihad:          {bilt: {ratio: [1, 1]}}
+  iberia:          {chase: {ratio: [1, 1], time: instant}, amex: {ratio: [1, 1], alt_ratio: [1, 0.8], conflict: true, note: "sources conflict: AwardWallet shows 1:1, Amex's own article shows 1:0.8. Check the transfer screen in the Amex account."}, bilt: {ratio: [1, 1]}}
+  jal:             {bilt: {ratio: [1, 1]}}
+  jetblue:         {chase: {ratio: [1, 1], time: instant}, amex: {ratio: [250, 200], time: instant}, bilt: {ratio: [1, 1]}}
+  miles_and_more:  {bilt: {ratio: [1, 1]}}
+  qantas:          {chase: {ratio: [1, 1], note: "added 18 Nov 2026; only in AwardWallet"}, amex: {ratio: [1, 1], time: instant}}
+  qatar:           {amex: {ratio: [1, 1], time: "~15 h"}, bilt: {ratio: [1, 1]}}
+  singapore:       {chase: {ratio: [1, 1], time: "~1 day"}, amex: {ratio: [1, 1], time: "~11 h"}}
+  southwest:       {chase: {ratio: [1, 1], time: instant}, bilt: {ratio: [1, 1], time: "up to 72 h"}}
+  tap:             {bilt: {ratio: [1, 1]}}
+  turkish:         {bilt: {ratio: [1, 1], time: "~6 days"}}
+  united:          {chase: {ratio: [1, 1], time: instant}, bilt: {ratio: [1, 1]}}
+  virgin_atlantic: {chase: {ratio: [1, 1], time: instant}, amex: {ratio: [1, 1], time: instant}, bilt: {ratio: [1, 1], time: "~15 h"}}
+  accor:           {bilt: {ratio: [3, 2]}}
+  choice:          {amex: {ratio: [1, 1], time: instant}}
+  hilton:          {amex: {ratio: [1, 2], time: instant}, bilt: {ratio: [1, 1]}}
+  hyatt:
+    chase: {ratio: [1, 1], note: "1:1 only on Sapphire Reserve and Reserve for Business; 4:3 on Sapphire Preferred and the Ink cards", alt_ratio: [4, 3]}
+    bilt: {ratio: [1, 1], change: {since: 2027-01-01, ratio: [4, 3]}}
+  i_prefer:        {bilt: {ratio: [1, 2]}}
+  ihg:             {chase: {ratio: [1, 1], time: "~5 h"}, bilt: {ratio: [1, 1]}}
+  lhw:             {amex: {ratio: [4, 1], time: null, note: "added 28 Jul 2026"}}
+  marriott:        {chase: {ratio: [1, 1], time: "~2 days"}, amex: {ratio: [1, 1], time: "~51 min"}, bilt: {ratio: [1, 1], time: "~38 min"}}
+  wyndham:         {chase: {ratio: [1, 1]}, bilt: {ratio: [1, 1]}}
+  amtrak:          {bilt: {ratio: [2, 1]}}

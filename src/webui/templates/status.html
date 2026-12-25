@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Status{% endblock %}
+{% block body %}
+<h1 style="font-size:1.5rem;margin:8px 0">All {{ rows|length }} programs</h1>
+<p class="meta">Each row says how it is searched, when it last worked, and what you need to do.</p>
+<table class="st"><thead><tr><th>Program</th><th>How it is searched</th><th>Last proven</th><th>What you do</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><b>{{ r.name }}</b><br><span class="meta">{{ r.kind }}</span></td><td>{{ r.method }}{% if r.terms=='ban' %}<br><span class="tag">terms ban automation</span>{% elif r.terms=='unchecked' %}<br><span class="tag">terms not read</span>{% endif %}</td>
+<td>{% if r.proof_age is not none %}{{ r.proof_age|ago }}{% else %}<span class="tag">not proven yet</span>{% endif %}</td>
+<td>{{ r.todo }}{% if not r.pace.ok %}<br><span class="meta">Paused: {{ r.pace.reason }}</span>{% endif %}<br><span class="meta">{{ r.pace.today }} of {{ r.pace.day_limit }} visits today</span></td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

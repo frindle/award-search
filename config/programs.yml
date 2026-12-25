@@ -1,126 +1,44 @@
+# The 34 Chase, Amex and Bilt transfer partners. One entry each, none may be missing.
+# how:    service  = answer from an allowed API service (seats.aero / Rooms.aero), plus a link to confirm
+#         calendar = public calendar, plain request, pace limits apply
+#         reader   = browser extension reads the answer the page itself receives (no sign-in)
+#         signin   = same, after you sign in by hand; learn mode builds the parser
+# terms:  ban = terms forbid automated reading (adapter ships OFF); ok = no rule found;
+#         unchecked = not yet read; own_risk = may refuse the tool. terms_date/terms_url say where and when.
+# link placeholders: {O} {D} airports, {date} YYYY-MM-DD, {mdy} MM/DD/YYYY, {ymd} YYYYMMDD, {m} {y}, {city}, {in} {out} (YYYY-MM-DD)
+# seats = seats.aero source id, rooms = Rooms.aero source id. alt = other services worth trying.
 programs:
-  - id: united
-    name: United MileagePlus
-    website: https://www.united.com/en/us
-    login_url: https://www.united.com/en/us/account/signin
-    search_url: https://www.united.com/en/us/flight-search/book-a-flight
-    requires_login: true
-    rate_limit_seconds: 5
-    alliance: star_alliance
-
-  - id: delta
-    name: Delta SkyMiles
-    website: https://www.delta.com
-    login_url: https://www.delta.com/us/en/log-in
-    search_url: https://www.delta.com/us/en/flights-fares/flights
-    requires_login: false
-    rate_limit_seconds: 5
-    alliance: skyteam
-
-  - id: american
-    name: American AAdvantage
-    website: https://www.aa.com
-    login_url: https://www.aa.com/login
-    search_url: https://www.aa.com/booking/find-flights
-    requires_login: false
-    rate_limit_seconds: 5
-    alliance: oneworld
-
-  - id: southwest
-    name: Southwest Rapid Rewards
-    website: https://www.southwest.com
-    login_url: https://www.southwest.com/login
-    search_url: https://www.southwest.com/flights/find-flights
-    requires_login: false
-    rate_limit_seconds: 5
-    alliance: null
-
-  - id: jetblue
-    name: JetBlue TrueBlue
-    website: https://www.jetblue.com
-    login_url: https://www.jetblue.com/login
-    search_url: https://www.jetblue.com/flights
-    requires_login: false
-    rate_limit_seconds: 5
-    alliance: null
-
-  - id: lufthansa
-    name: Lufthansa Miles & More
-    website: https://www.lufthansa.com
-    login_url: https://www.lufthansa.com/en/account/login
-    search_url: https://www.lufthansa.com/en/flight-search
-    requires_login: true
-    rate_limit_seconds: 8
-    alliance: star_alliance
-
-  - id: air_canada
-    name: Air Canada Aeroplan
-    website: https://www.aircanada.com
-    login_url: https://www.aircanada.com/en/login
-    search_url: https://www.aircanada.com/en/flights/search
-    requires_login: false
-    rate_limit_seconds: 5
-    alliance: star_alliance
-
-  - id: flying_blue
-    name: Flying Blue (Air France/KLM)
-    website: https://www.flyingblue.com
-    login_url: https://www.flyingblue.com/en/login
-    search_url: https://www.flyingblue.com/en/search
-    requires_login: false
-    rate_limit_seconds: 5
-    alliance: skyteam
-
-  - id: emirates
-    name: Emirates Skywards
-    website: https://www.emirates.com
-    login_url: https://www.emirates.com/en/login
-    search_url: https://www.emirates.com/en/flight-search
-    requires_login: false
-    rate_limit_seconds: 8
-    alliance: null
-
-  - id: virgin_atlantic
-    name: Virgin Atlantic Flying Club
-    website: https://www.virginatlantic.com
-    login_url: https://www.virginatlantic.com/gb/en/login
-    search_url: https://www.virginatlantic.com/gb/en/flight-search
-    requires_login: false
-    rate_limit_seconds: 5
-    alliance: null
-
-  - id: alaska
-    name: Alaska Mileage Plan
-    website: https://www.alaskaair.com
-    login_url: https://www.alaskaair.com/login
-    search_url: https://www.alaskaair.com/search
-    requires_login: false
-    rate_limit_seconds: 5
-    alliance: null
-
-  - id: british_airways
-    name: British Airways Executive Club
-    website: https://www.britishairways.com
-    login_url: https://www.britishairways.com/tickets/login
-    search_url: https://www.britishairways.com/flights/search
-    requires_login: false
-    rate_limit_seconds: 5
-    alliance: oneworld
-
-  - id: cathay_pacific
-    name: Cathay Pacific Asia Miles
-    website: https://www.cathaypacific.com
-    login_url: https://www.cathaypacific.com/cx/en_US/login
-    search_url: https://www.cathaypacific.com/cx/en_US/flight-search
-    requires_login: false
-    rate_limit_seconds: 5
-    alliance: oneworld
-
-  - id: singapore
-    name: Singapore Airlines KrisFlyer
-    website: https://www.singaporeair.com
-    login_url: https://www.singaporeair.com/en_US/sg/login
-    search_url: https://www.singaporeair.com/en_US/sg/flight-search
-    requires_login: false
-    rate_limit_seconds: 5
-    alliance: star_alliance
+  - {id: united, name: United MileagePlus, kind: airline, how: service, seats: united, terms: ban, terms_date: 2026-11-11, terms_url: "https://www.united.com/en/us/fly/company/legal/terms-of-use.html", terms_note: "forbids automated access without written permission, browser extensions named", link: "https://www.united.com/en/us/fsr/choose-flights?f={O}&t={D}&d={date}&tt=1&at=1&sc=7&px=1&taxng=1&newHP=True&clm=7&st=bestmatches&tqp=A", link_kind: search, notes: "no page reader. Link opens the normal search page to confirm."}
+  - {id: aeroplan, name: Air Canada Aeroplan, kind: airline, how: service, seats: aeroplan, terms: ban, terms_note: "forbids scripts, robots and deep links", link: "https://www.aircanada.com/aeroplan/redeem/availability/outbound?tripType=O&org0={O}&dest0={D}&departureDate0={date}&ADT=1&YTH=0&CHD=0&INF=0&INS=0", link_kind: home_only, notes: "link is the normal search page, not a deep link (terms). seats.aero is a party in Air Canada v. Localhost."}
+  - {id: jetblue, name: JetBlue TrueBlue, kind: airline, how: service, seats: jetblue, terms: ban, terms_note: "forbids robots, deep links, page scraping", link: "https://www.jetblue.com/booking/flights", link_kind: home_only, notes: "normal search page only"}
+  - {id: southwest, name: Southwest Rapid Rewards, kind: airline, how: service, seats: null, alt: award_travel_finder, terms: ban, terms_date: 2017-04-04, terms_note: "forbids deep links, page scraping, macros", link: "https://www.southwest.com/air/booking/", link_kind: home_only, notes: "seats.aero does not carry Southwest. Needs Award Travel Finder or a second allowed source, see status page."}
+  - {id: wyndham, name: Wyndham Rewards, kind: hotel, how: service, rooms: wyndham, terms: ban, terms_date: 2026-03-12, terms_note: "forbids robots, automatic devices, manual copying", link: "https://www.wyndhamhotels.com/", link_kind: home_only, notes: "answer from Rooms.aero only"}
+  - {id: cathay, name: Cathay Pacific Asia Miles, kind: airline, how: calendar, adapter: cathay_calendar, terms: unchecked, link: "https://api.cathaypacific.com/afr/search/availability/en.{O}.{D}.bus.CX.1.{ymd}.{ymd}.json", link_alt: "https://www.cathaypacific.com/cx/en_US/book-a-trip/redeem-flights/redeem-flight-awards.html", link_kind: calendar, signin_for: partner seats, notes: "own flights from a public 180-day calendar (H many, L few, NA none). Partner seats need sign-in (learn mode). Akamai blocks bursts, so 1 request at a time. Cathay partner awards cost more from 5 Jan 2027."}
+  - {id: ana, name: ANA Mileage Club, kind: airline, how: calendar, adapter: ana_calendar, terms: unchecked, link: "https://cam.ana.co.jp/amctop/CAL_I_Z6_N.js", link_alt: "https://aswbe-i.ana.co.jp/international_asw/pages/award/search/roundtrip/award_search_roundtrip_input.xhtml", link_kind: calendar, signin_for: Star Alliance partners, notes: "public calendar file per zone and cabin; 3 wide open, 2 open, 1 tight, 0 none. No miles in it (ANA chart)."}
+  - {id: qantas, name: Qantas Frequent Flyer, kind: airline, how: calendar, adapter: qantas_finder, terms: unchecked, link: "https://flightrewardfinder.qantas.com/?d={D}&pg=1", link_kind: search, notes: "Qantas Flight Reward Finder: points, taxes, seats, 30+ partner airlines. Data is Qantas' own copy, 8 to 20 h old."}
+  - {id: alaska, name: Alaska Atmos Rewards, kind: airline, how: reader, adapter: alaska, terms: unchecked, link: "https://www.alaskaair.com/search/results?A=1&O={O}&D={D}&OD={date}&OT=Anytime&RT=false&UPG=none&ShoppingMethod=onlineaward&locale=en", link_kind: search}
+  - {id: delta, name: Delta SkyMiles, kind: airline, how: reader, adapter: delta, seats: delta, terms: own_risk, terms_note: "Delta may refuse the tool", link: "https://www.delta.com/flight-search/search?action=findFlights&tripType=ONE_WAY&priceSchedule=price&originCity={O}&destinationCity={D}&departureDate={mdy}&departureTime=AT&returnDate=&returnTime=AT&paxCount=1&searchByCabin=true&cabinFareClass=BE&deltaOnlySearch=false&deltaOnly=off&Go=Find%20Flights&awardTravel=true&shopWithMiles=on", link_kind: search}
+  - {id: virgin_atlantic, name: Virgin Atlantic Flying Club, kind: airline, how: reader, adapter: virgin, seats: virginatlantic, terms: unchecked, link: "https://www.virginatlantic.com/reward-flight-finder/results/month?origin={O}&destination={D}&month={m}&year={y}", link_alt: "https://www.virginatlantic.com/en-US/flights/search/slice?awardSearch=true&origin={O}&destination={D}&departing={date}&passengers=a1t0c0i0", link_kind: search, signin_for: partner seats, notes: "own flights signed out; partner seats need sign-in"}
+  - {id: etihad, name: Etihad Guest, kind: airline, how: reader, adapter: etihad, seats: etihad, terms: unchecked, link: "https://digital.etihad.com/book/search?LANGUAGE=EN&CHANNEL=DESKTOP&B_LOCATION={O}&E_LOCATION={D}&TRIP_TYPE=O&CABIN=E&TRAVELERS=ADT&TRIP_FLOW_TYPE=AVAILABILITY&SITE_EDITION=EN-US&WDS_ENABLE_MILES_TOGGLE=TRUE&FLOW=AWARD&DATE_1={ymd}0000", link_kind: search}
+  - {id: turkish, name: Turkish Miles&Smiles, kind: airline, how: reader, adapter: turkish, seats: turkish, terms: unchecked, terms_note: "search excerpt: against commercial copying", link: "https://www.turkishairlines.com/en-int/miles-and-smiles/book-award-tickets/", link_kind: home_only, signin_for: Star Alliance partners}
+  - {id: aeromexico, name: Aeromexico Rewards, kind: airline, how: reader, adapter: aeromexico, seats: aeromexico, terms: unchecked, link: "https://www.aeromexico.com/bf/es-mx/reserva/opciones?itinerary={O}_{D}_{date}&leg=1&travelers=A1_C0_I0_PH0_PC0&amrpoints=true", link_kind: search}
+  - {id: amtrak, name: Amtrak Guest Rewards, kind: rail, how: reader, adapter: amtrak, terms: unchecked, link: "https://www.amtrak.com/", link_kind: home_only, notes: "form; switch Use Points on. Station codes, not airports."}
+  - {id: flying_blue, name: Air France-KLM Flying Blue, kind: airline, how: signin, adapter: flying_blue, seats: flyingblue, terms: ban, terms_note: "KLM terms forbid commercial use of its pages (private use not stated)", link: "https://wwws.airfrance.us/search/advanced", link_kind: home_only, notes: "then Book with Miles. seats.aero gives a cached answer meanwhile."}
+  - {id: lifemiles, name: Avianca LifeMiles, kind: airline, how: signin, adapter: lifemiles, terms: unchecked, link: "https://www.lifemiles.com/fly/redemption?orig={O}&dest={D}&depDate={date}&cabin=1&paxNum=1", link_kind: search, notes: "signed out shows page can't be found"}
+  - {id: jal, name: JAL Mileage Bank, kind: airline, how: signin, adapter: jal, terms: unchecked, link: "https://www.jal.co.jp/jp/en/jmb/award-inter/booking/", link_alt: "https://www.jal.co.jp/jp/en/jmb/award/partner/", link_kind: home_only}
+  - {id: miles_and_more, name: Lufthansa Miles & More, kind: airline, how: signin, adapter: miles_and_more, seats: lufthansa, terms: unchecked, link: "https://www.miles-and-more.com/row/en/spend/flights/flight-award.html", link_kind: home_only, notes: "needs balance of 1,500 or more"}
+  - {id: british_airways, name: British Airways Club, kind: airline, how: signin, adapter: avios, terms: ban, terms_note: "forbidden (search excerpt of ba.com terms)", link: "https://www.avios.com/en-GB/spend-avios/search-reward-flights", link_alt: "https://www.britishairways.com/travel/redeem/execclub/_gf/en_us?eId=106019&tab_selected=redeem&from={O}&to={D}&cabin=M", link_kind: home_only, notes: "code by email each time. Avios.com finder covers BA, Iberia, Aer Lingus own flights."}
+  - {id: iberia, name: Iberia Club, kind: airline, how: signin, adapter: avios, terms: unchecked, link: "https://www.avios.com/en-GB/spend-avios/search-reward-flights", link_kind: home_only, notes: "Amex ratio: sources conflict"}
+  - {id: aer_lingus, name: Aer Lingus AerClub, kind: airline, how: signin, adapter: avios, terms: unchecked, link: "https://www.avios.com/en-GB/spend-avios/search-reward-flights", link_kind: home_only}
+  - {id: qatar, name: Qatar Privilege Club, kind: airline, how: signin, adapter: qatar, seats: qatar, terms: unchecked, link: "https://www.qatarairways.com/en/Privilege-Club/loginpage.html", link_kind: home_only, notes: "code each time; Qatar finder shows own flights only. seats.aero cached meanwhile."}
+  - {id: singapore, name: Singapore KrisFlyer, kind: airline, how: signin, adapter: singapore, seats: singapore, terms: ban, terms_note: "public statement against automated searches, July 2026", link: "https://www.singaporeair.com/", link_kind: home_only, notes: "then redeem. Balance of 1,000 or more needed."}
+  - {id: emirates, name: Emirates Skywards, kind: airline, how: signin, adapter: emirates, seats: emirates, terms: unchecked, terms_note: "search excerpt: against overload", link: "https://www.emirates.com/", link_kind: home_only, notes: "then Classic Rewards"}
+  - {id: tap, name: TAP Miles&Go, kind: airline, how: signin, adapter: tap, terms: unchecked, link: "https://www.flytap.com/en-us/miles-and-go/use-miles/buy-ticket", link_kind: home_only}
+  - {id: hyatt, name: World of Hyatt, kind: hotel, how: reader, adapter: hyatt, rooms: hyatt, terms: ban, terms_note: "forbidden (search excerpt)", link: "https://www.hyatt.com/explore-hotels/rate-calendar", link_kind: home_only, notes: "reader ships off; Rooms.aero answers"}
+  - {id: ihg, name: IHG One Rewards, kind: hotel, how: reader, adapter: ihg, rooms: ihg, terms: unchecked, link: "https://www.ihg.com/hotels/us/en/find-hotels/hotel-search", link_kind: home_only}
+  - {id: i_prefer, name: I Prefer Hotel Rewards, kind: hotel, how: reader, adapter: iprefer, rooms: iprefer, terms: unchecked, link: "https://iprefer.com/", link_kind: home_only}
+  - {id: choice, name: Choice Privileges, kind: hotel, how: reader, adapter: choice, rooms: choice, terms: ban, terms_note: "forbidden (search excerpt)", link: "https://www.choicehotels.com/", link_kind: home_only, notes: "reader ships off; Rooms.aero answers"}
+  - {id: hilton, name: Hilton Honors, kind: hotel, how: reader, adapter: hilton, rooms: hilton, terms: unchecked, link: "https://www.hilton.com/en/book/reservation/flexibledates/?arrivalDate={in}&departureDate={out}&room1NumAdults=1&redeemPts=true", link_kind: search, notes: "fresh test browser was refused; confirmed only by public code"}
+  - {id: marriott, name: Marriott Bonvoy, kind: hotel, how: reader, adapter: marriott, rooms: marriott, terms: ban, terms_note: "forbidden (search excerpt)", link: "https://www.marriott.com/search/availabilityCalendar.mi", link_kind: home_only, notes: "reader ships off; Rooms.aero answers"}
+  - {id: accor, name: Accor ALL, kind: hotel, how: reader, adapter: accor, terms: unchecked, link: "https://all.accor.com/", link_kind: home_only}
+  - {id: lhw, name: Leaders Club (LHW), kind: hotel, how: signin, adapter: lhw, terms: unchecked, link: "https://www.lhw.com/", link_kind: home_only, notes: "calendar without points when signed out"}

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Dict, List, Optional
 
 from .alert_filters import passes_filters
-from .deeplinks import seats_aero_url
+from .links import seats_aero_url
 from .pushover import send_award_notification
 from .seats_aero import SeatsAeroClient
 from .scheduled_searches import effective_programs, is_due, load_schedules, query_legs, upsert_schedule
@@ -80,7 +80,7 @@ def get_trip(availability_id):
         return None
     if trip is None:
         return None
-    return _TripView(float(trip.total_taxes) / 100.0, trip.taxes_currency, list(trip.carriers))
+    return _TripView(float(trip.total_taxes), trip.taxes_currency, list(trip.carriers))
 
 
 def _result_key(r: Dict) -> str:

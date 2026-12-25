@@ -1,0 +1,25 @@
+{% set labels = {'seats':'Seats','none':'No seats','needs_signin':'Needs sign-in','not_searched':'Not searched','failed':'Failed'} %}
+{% set glyph = {'seats':'✓','none':'∅','needs_signin':'⚿','not_searched':'?','failed':'!'} %}
+<details class="p s-{{ p.state }}" {% if p.state in ('seats','failed') %}open{% endif %}>
+<summary><span class="badge" aria-hidden="true">{{ glyph[p.state] }}</span>
+<span class="nm">{{ p.name }}</span><span class="meta">{{ labels[p.state] }}</span>
+{% if p.reason %}<span class="why">{{ p.reason }}</span>{% endif %}</summary>
+<div class="body">
+{% for r in p.rows[:4] %}
+  {% if p.kind == 'hotel' %}
+  <div class="row"><span class="m">{{ '{:,}'.format(r.points) }} points for {{ r.nights }} night{{ '' if r.nights==1 else 's' }}</span>
+    <span>{{ r.name }}, {{ r.city }}{% if r.cash_minor %} · cash {{ '{:,.0f}'.format(r.cash_minor/100) }} {{ r.currency }}{% endif %}</span>
+    <div class="chips">{% for b in r.banks %}<span class="chip {{ 'best' if loop.first }}">{{ b.bank|capitalize }} {{ '{:,}'.format(b.points) }}{% if b.time %} · {{ b.time }}{% endif %}</span>{% endfor %}</div>
+    <span class="meta"><span class="tag">from a service</span> checked {{ r.checked[:10] }}</span></div>
+  {% else %}
+  <div class="row"><span class="m">{{ '{:,}'.format(r.miles) }} miles{% if r.taxes is not none %} + {{ '{:,.2f}'.format(r.taxes) }} {{ r.currency or '' }}{% endif %}</span>
+    <span>{{ r.date }}{% if r.airlines %} · {{ r.airlines|join(', ') }}{% endif %}{% if r.direct %} · nonstop{% endif %} · {% if r.seats %}{{ r.seats }} seat{{ '' if r.seats==1 else 's' }} left{% else %}seats not reported{% endif %}{% if not r.enough %} · not enough for everyone{% endif %}</span>
+    <div class="chips" aria-label="Points from your cards">{% for b in r.banks %}<span class="chip {{ 'best' if loop.first }}">{{ b.bank|capitalize }} {{ '{:,}'.format(b.points) }}{% if b.time %} · {{ b.time }}{% endif %}{% if b.conflict %} · ratio disputed{% endif %}</span>{% endfor %}{% if not r.banks %}<span class="chip">No card transfers here</span>{% endif %}</div>
+    <span class="meta">{% if r.via=='program' %}<span class="tag prog">from the program</span>{% else %}<span class="tag">from a service</span>{% endif %} data {{ r.age_s|ago if r.age_s is not none else 'age not given' }}</span></div>
+  {% endif %}
+{% endfor %}
+{% if p.rows|length > 4 %}<span class="meta">and {{ p.rows|length - 4 }} more at the program.</span>{% endif %}
+{% if p.pace and not p.pace.ok %}<span class="meta">Opening paused: {{ p.pace.reason }}, about {{ (p.pace.wait_s/60)|round(0,'ceil')|int }} min.</span>
+{% else %}<a class="open" href="/go/{{ p.id }}?{{ goq }}" rel="noopener noreferrer" target="_blank">Open {{ p.name }}</a>
+<span class="meta">Opened {{ p.pace.today }} of {{ p.pace.day_limit }} times today.</span>{% endif %}
+</div></details>

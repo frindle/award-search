@@ -17,10 +17,6 @@ import logging
 logger = logging.getLogger(__name__)
 import uvicorn
 
-from ..browser.manager import BrowserManager, BrowserConfig
-from ..search.engine import SearchEngine
-from ..search.programs.base import SearchQuery
-from ..search.programs.base import load_programs_config
 from ..awardwallet import AwardWalletClient
 from ..seats_aero import SeatsAeroClient, SeatsAeroAvailability
 from ..pushover import PushoverClient, send_award_notification
@@ -29,10 +25,10 @@ from ..alerts import (
     load_alerts, upsert_alert, run_alert_check, alert_scheduler,
     delete_alert as remove_alert,
 )
-from ..deeplinks import flight_links, seats_aero_url
+from ..links import seats_aero_url, programs as load_programs_config
 from ..settings import load_settings, save_settings
 from ..scheduled_runner import schedule_scheduler
-from . import scheduled_routes
+from . import award_routes, scheduled_routes
 
 
 search_results: Dict[str, Any] = {}
@@ -126,6 +122,7 @@ app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="stat
 templates = Jinja2Templates(directory=str(BASE_DIR / "src" / "webui" / "templates"), autoescape=True)
 scheduled_routes.init(templates)
 app.include_router(scheduled_routes.router)
+app.include_router(award_routes.router)
 
 
 def _jinja2_format_number(value):
@@ -149,167 +146,6 @@ templates.env.filters["truncate"] = _jinja2_truncate
 
 def get_programs():
     return load_programs_config()
-
-
-@app.get("/", response_class=HTMLResponse)
-async def home(request: Request):
-    programs = get_programs()
-    settings = load_settings()
-
-    seats_aero_status = "configured" if settings.get("seats_aero_api_key") else "not_configured"
-
-    return templates.TemplateResponse("index.html", {
-        "request": request,
-        "programs": programs,
-        "awardwallet_user": settings.get("awardwallet_user_id", ""),
-        "seats_aero_status": seats_aero_status,
-    })
-
-
-@app.post("/search", response_class=HTMLResponse)
-async def search(
-    request: Request,
-    origin: str = Form(...),
-    destination: str = Form(...),
-    departure_date: str = Form(...),
-    return_date: Optional[str] = Form(None),
-    cabin: str = Form("economy"),
-    round_trip: bool = Form(False),
-    selected_programs: List[str] = Form(default=[]),
-    search_source: str = Form("browser"),
-    show_balances: bool = Form(False),
-    user_id: str = Form(""),
-):
-    _cleanup_old_results()
-    search_id = _generate_search_id()
-
-    try:
-        origin = _validate_airport(origin)
-        destination = _validate_airport(destination)
-    except ValueError as e:
-        return templates.TemplateResponse("results.html", {
-            "request": request,
-            "search_id": "",
-            "origin": origin.upper() if origin else "",
-            "destination": destination.upper() if destination else "",
-            "departure_date": departure_date,
-            "return_date": return_date,
-            "cabin": cabin,
-            "programs": get_programs(),
-            "selected_programs": selected_programs,
-            "search_results": {"errors": [str(e)]},
-        })
-
-    try:
-        departure = date.fromisoformat(departure_date)
-        if return_date:
-            return_date = date.fromisoformat(return_date).isoformat()
-    except ValueError:
-        return templates.TemplateResponse("results.html", {
-            "request": request,
-            "search_id": "",
-            "origin": origin.upper(),
-            "destination": destination.upper(),
-            "departure_date": departure_date,
-            "return_date": return_date,
-            "cabin": cabin,
-            "programs": get_programs(),
-            "selected_programs": selected_programs,
-            "search_results": {"errors": ["Invalid date format. Use YYYY-MM-DD"]},
-        })
-
-    balances_summary = None
-    seats_aero_results = []
-
-    if show_balances:
-        try:
-            settings = load_settings()
-            api_key = settings.get("awardwallet_api_key")
-            effective_user = user_id or settings.get("awardwallet_user_id")
-            if api_key and effective_user:
-                client = AwardWalletClient(api_key, effective_user)
-                balances_summary = client.get_balances()
-        except Exception as e:
-            logger.warning(f"Could not fetch balances: {e}")
-
-    if search_source == "seats_aero":
-        seats_aero_results = _search_seats_aero(origin, destination, departure_date, return_date, cabin, selected_programs)
-
-        search_results[search_id] = {
-            "query": {
-                "origin": origin.upper(),
-                "destination": destination.upper(),
-                "departure_date": departure_date,
-                "return_date": return_date,
-                "cabin": cabin,
-            },
-            "seats_aero_results": seats_aero_results,
-            "balances": _format_balances(balances_summary) if balances_summary else None,
-            "timestamp": datetime.now().isoformat(),
-        }
-    else:
-        browser_results = await _search_browser(
-            origin, destination, departure_date, return_date, cabin, selected_programs
-        )
-
-        search_results[search_id] = {
-            "query": {
-                "origin": origin.upper(),
-                "destination": destination.upper(),
-                "departure_date": departure_date,
-                "return_date": return_date,
-                "cabin": cabin,
-            },
-            "browser_results": browser_results,
-            "balances": _format_balances(balances_summary) if balances_summary else None,
-            "timestamp": datetime.now().isoformat(),
-        }
-
-    programs = get_programs()
-    session_id = _get_session_id(request)
-    csrf_token = _generate_csrf_token(session_id)
-    response = templates.TemplateResponse("results.html", {
-        "request": request,
-        "search_id": search_id,
-        "origin": origin.upper(),
-        "destination": destination.upper(),
-        "departure_date": departure_date,
-        "return_date": return_date,
-        "cabin": cabin,
-        "programs": programs,
-        "selected_programs": selected_programs,
-        "search_results": search_results[search_id],
-        "csrf_token": csrf_token,
-        "external_links": flight_links(origin, destination, departure_date, cabin),
-    })
-    _set_session_cookie(response, session_id)
-    return response
-
-
-@app.get("/results/{search_id}", response_class=HTMLResponse)
-async def get_results(search_id: str, request: Request):
-    if search_id not in search_results:
-        raise HTTPException(status_code=404, detail="Search not found")
-
-    programs = get_programs()
-    data = search_results[search_id]
-    session_id = _get_session_id(request)
-    csrf_token = _generate_csrf_token(session_id)
-    response = templates.TemplateResponse("results.html", {
-        "request": request,
-        "search_id": search_id,
-        "origin": data["query"]["origin"],
-        "destination": data["query"]["destination"],
-        "departure_date": data["query"]["departure_date"],
-        "return_date": data["query"]["return_date"],
-        "cabin": data["query"]["cabin"],
-        "programs": programs,
-        "selected_programs": [],
-        "search_results": data,
-        "csrf_token": csrf_token,
-    })
-    _set_session_cookie(response, session_id)
-    return response
 
 
 @app.get("/positioning", response_class=HTMLResponse)
@@ -683,49 +519,6 @@ def _search_seats_aero(origin, destination, departure_date, return_date, cabin, 
             })
 
     return formatted
-
-
-async def _search_browser(origin, destination, departure_date, return_date, cabin, programs):
-    try:
-        engine = SearchEngine()
-        await engine.initialize()
-
-        query = SearchQuery(
-            origin=origin.upper(),
-            destination=destination.upper(),
-            departure_date=date.fromisoformat(departure_date),
-            return_date=date.fromisoformat(return_date) if return_date else None,
-            cabin=cabin.lower(),
-        )
-
-        program_list = programs if programs else None
-        results = await engine.search(query, program_list, credentials={})
-        await engine.close()
-
-        return [
-            {
-                "program": r.program,
-                "segments": [
-                    {
-                        "airline": s.airline,
-                        "flight_number": s.flight_number,
-                        "departure_airport": s.departure_airport,
-                        "arrival_airport": s.arrival_airport,
-                        "departure_time": s.departure_time,
-                        "arrival_time": s.arrival_time,
-                        "duration_minutes": s.duration_minutes,
-                        "stops": s.stops,
-                    }
-                    for s in r.segments
-                ],
-                "miles": r.price.miles,
-                "taxes": r.price.taxes,
-            }
-            for r in results.results
-        ]
-    except Exception as e:
-        logger.exception("Browser search failed")
-        return []
 
 
 def _format_balances(summary):

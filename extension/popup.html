@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>body{font:13px system-ui;width:340px;margin:10px}label{display:block;margin:6px 0}input[type=text],input[type=password]{width:100%;box-sizing:border-box}table{width:100%;border-collapse:collapse}td{padding:2px 4px;border-top:1px solid #ddd}.m{color:#555}</style>
+<h3 style="margin:0 0 6px">Award search reader</h3>
+<label>Tool address <input id="tool" type="text" placeholder="http://host:port"></label>
+<label>Extension token <input id="token" type="password" autocomplete="off"></label>
+<button id="save">Save</button> <span id="msg" class="m"></span>
+<p class="m">Reads only what a program page already received. Off for each program until you switch it on. Learn mode keeps a cleaned copy of the answer on this computer.</p>
+<table id="t"></table><p><button id="dl">Save learn captures to a file</button></p>
+<script src="lib.js"></script><script src="programs.js"></script><script src="popup.js"></script>

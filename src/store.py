@@ -14,6 +14,7 @@ create table if not exists visits(program text, ts real);
 create table if not exists blocks(program text, ts real, status int, reason text);
 create table if not exists bal(program text primary key, amount int, source text, as_of real, ts real);
 create table if not exists jobs(id text primary key, kind text, params text, raw text, ts real);
+create table if not exists ctx(program text primary key, o text, d text, day text, cabin text, ts real);
 create table if not exists meta(k text primary key, v real);
 create table if not exists proof(program text primary key, ts real, note text);
 """
@@ -114,3 +115,15 @@ def job_recent(kind: str, params: dict, max_age_s: float, now: Optional[float] =
     r = conn().execute("select id from jobs where kind=? and params=? and ts>? order by ts desc limit 1",
                        (kind, json.dumps(params), (now or time.time()) - max_age_s)).fetchone()
     return r[0] if r else None
+
+
+def ctx_set(program: str, o: str, d: str, day: str, cabin: str, now: Optional[float] = None) -> None:
+    with conn() as c:
+        c.execute("insert or replace into ctx values(?,?,?,?,?,?)", (program, o, d, day, cabin, now or time.time()))
+
+
+def ctx_get(program: str, max_age_s: float = 1800, now: Optional[float] = None) -> Optional[dict]:
+    r = conn().execute("select o,d,day,cabin,ts from ctx where program=?", (program,)).fetchone()
+    if not r or r[4] < (now or time.time()) - max_age_s:
+        return None
+    return {"o": r[0], "d": r[1], "day": r[2], "cabin": r[3]}

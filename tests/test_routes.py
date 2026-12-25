@@ -73,3 +73,11 @@ def test_mail_pull_newest_wins(monkeypatch):
     balances.set_typed("delta", 9000)
     balances.pull_mail(force=True)
     assert store.get_balances()["delta"]["amount"] == 9000  # newer typed reading wins
+
+
+def test_ingest_uses_the_search_the_program_was_opened_from():
+    body = {"program": "alaska", "kind": "flight", "rows": [ROW]}
+    assert c.post("/api/ingest", json=body, headers=H).status_code == 400
+    c.get("/go/alaska?o=HKG&d=JFK&day=2027-03-10&cab=business", headers={"Sec-Fetch-Site": "same-origin"}, follow_redirects=False)
+    assert c.post("/api/ingest", json=body, headers=H).status_code == 200
+    assert store.get_obs("flight", "HKG", "JFK", "2027-03-10", "business")

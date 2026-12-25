@@ -1,0 +1,108 @@
+{
+ "manifest_version": 3,
+ "name": "Award search reader",
+ "version": "0.1.0",
+ "description": "Records the award answers a program page already shows you and sends them to your own award tool.",
+ "permissions": [
+  "storage"
+ ],
+ "host_permissions": [
+  "https://*.accor.com/*",
+  "https://*.aerlingus.com/*",
+  "https://*.aeromexico.com/*",
+  "https://*.alaskaair.com/*",
+  "https://*.amtrak.com/*",
+  "https://*.ana.co.jp/*",
+  "https://*.cathaypacific.com/*",
+  "https://*.emirates.com/*",
+  "https://*.etihad.com/*",
+  "https://*.flytap.com/*",
+  "https://*.hilton.com/*",
+  "https://*.iberia.com/*",
+  "https://*.ihg.com/*",
+  "https://*.jal.co.jp/*",
+  "https://*.lhw.com/*",
+  "https://*.lifemiles.com/*",
+  "https://*.miles-and-more.com/*",
+  "https://*.preferredhotels.com/*",
+  "https://*.qantas.com/*",
+  "https://*.qatarairways.com/*",
+  "https://*.turkishairlines.com/*",
+  "https://*.virginatlantic.com/*"
+ ],
+ "optional_host_permissions": [
+  "http://*/*",
+  "https://*/*"
+ ],
+ "background": {
+  "service_worker": "background.js"
+ },
+ "content_scripts": [
+  {
+   "matches": [
+    "https://*.accor.com/*",
+    "https://*.aerlingus.com/*",
+    "https://*.aeromexico.com/*",
+    "https://*.alaskaair.com/*",
+    "https://*.amtrak.com/*",
+    "https://*.ana.co.jp/*",
+    "https://*.cathaypacific.com/*",
+    "https://*.emirates.com/*",
+    "https://*.etihad.com/*",
+    "https://*.flytap.com/*",
+    "https://*.hilton.com/*",
+    "https://*.iberia.com/*",
+    "https://*.ihg.com/*",
+    "https://*.jal.co.jp/*",
+    "https://*.lhw.com/*",
+    "https://*.lifemiles.com/*",
+    "https://*.miles-and-more.com/*",
+    "https://*.preferredhotels.com/*",
+    "https://*.qantas.com/*",
+    "https://*.qatarairways.com/*",
+    "https://*.turkishairlines.com/*",
+    "https://*.virginatlantic.com/*"
+   ],
+   "js": [
+    "page.js"
+   ],
+   "run_at": "document_start",
+   "world": "MAIN",
+   "all_frames": false
+  },
+  {
+   "matches": [
+    "https://*.accor.com/*",
+    "https://*.aerlingus.com/*",
+    "https://*.aeromexico.com/*",
+    "https://*.alaskaair.com/*",
+    "https://*.amtrak.com/*",
+    "https://*.ana.co.jp/*",
+    "https://*.cathaypacific.com/*",
+    "https://*.emirates.com/*",
+    "https://*.etihad.com/*",
+    "https://*.flytap.com/*",
+    "https://*.hilton.com/*",
+    "https://*.iberia.com/*",
+    "https://*.ihg.com/*",
+    "https://*.jal.co.jp/*",
+    "https://*.lhw.com/*",
+    "https://*.lifemiles.com/*",
+    "https://*.miles-and-more.com/*",
+    "https://*.preferredhotels.com/*",
+    "https://*.qantas.com/*",
+    "https://*.qatarairways.com/*",
+    "https://*.turkishairlines.com/*",
+    "https://*.virginatlantic.com/*"
+   ],
+   "js": [
+    "programs.js",
+    "content.js"
+   ],
+   "run_at": "document_start"
+  }
+ ],
+ "action": {
+  "default_popup": "popup.html"
+ }
+}

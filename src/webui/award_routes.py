@@ -96,7 +96,7 @@ async def hotels(request: Request):
 
 def _goq(result) -> str:
     q = (result or {}).get("query") or {}
-    return urlencode({"o": q.get("origin", ""), "d": q.get("dest", ""), "day": q.get("day", ""), "city": q.get("location", "")})
+    return urlencode({"o": q.get("origin", ""), "d": q.get("dest", ""), "day": q.get("day", ""), "cab": q.get("cabin", ""), "city": q.get("location", "")})
 
 
 def _same_origin(request: Request) -> bool:
@@ -105,7 +105,7 @@ def _same_origin(request: Request) -> bool:
 
 
 @router.get("/go/{program}")
-async def go(program: str, request: Request, o: str = "", d: str = "", day: str = "", city: str = ""):
+async def go(program: str, request: Request, o: str = "", d: str = "", day: str = "", city: str = "", cab: str = ""):
     p = programs().get(program)
     if not p or not _same_origin(request):
         raise HTTPException(404)
@@ -119,6 +119,8 @@ async def go(program: str, request: Request, o: str = "", d: str = "", day: str 
     if urlsplit(url).scheme not in SAFE_REDIRECT_SCHEMES:
         raise HTTPException(500)
     store.add_visit(program)
+    if o and d and day and cab in CABINS:  # the extension files what the page then shows under this search
+        store.ctx_set(program, o[:3].upper(), d[:3].upper(), day, cab)
     return RedirectResponse(url, status_code=303)
 
 
@@ -190,11 +192,12 @@ async def ingest(request: Request):
     pid = b.get("program")
     if pid not in programs() or b.get("kind") not in ("flight",):
         raise HTTPException(400, "unknown program or kind")
+    c = store.ctx_get(pid)
     try:
-        o, d, day = _airport(b["o"]), _airport(b["d"]), _date(b["day"])
-    except (KeyError, ValueError):
-        raise HTTPException(400, "bad query") from None
-    cabin = b.get("cabin")
+        o, d, day = _airport(b.get("o") or c["o"]), _airport(b.get("d") or c["d"]), _date(b.get("day") or c["day"])
+    except (KeyError, TypeError, ValueError, HTTPException):
+        raise HTTPException(400, "no search to file this under: open the program from a search first") from None
+    cabin = b.get("cabin") or (c or {}).get("cabin")
     if cabin not in CABINS:
         raise HTTPException(400, "bad cabin")
     store.add_obs(pid, "flight", o, d, day.isoformat(), cabin, clean_rows(b.get("rows")), b.get("origin", "extension")[:20])

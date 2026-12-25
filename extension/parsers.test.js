@@ -4,24 +4,6 @@ const { parseFor } = require('./parsers.js');
 
 const seg = (n, dep, arr, t) => ({ publishingCarrier: { carrierCode: 'AA', flightNumber: n }, departureStation: dep, arrivalStation: arr, departureTime: t });
 
-test('alaska: one row per cabin with its own cabin, lowest fare per cabin, own date and route', () => {
-  const j = { rows: [{ segments: [seg(167, 'JFK', 'HND', '2027-03-10T06:00:00')], solutions: {
-    REFUNDABLE_BUSINESS: { cabins: ['BUSINESS'], atmosPoints: 75000, seatsRemaining: 1 },
-    SAVER_BUSINESS: { cabins: ['BUSINESS'], atmosPoints: 70000, seatsRemaining: 2 },
-    REFUNDABLE_MAIN: { cabins: ['COACH'], atmosPoints: 37500, seatsRemaining: 9 } } }] };
-  const r = parseFor('alaska', '/search/api/flightresults', j, {});
-  assert.equal(r.kind, 'flight');
-  assert.deepEqual(r.rows.map((x) => [x.cabin, x.miles, x.date, x.o, x.d, x.direct]).sort(),
-    [['business', 70000, '2027-03-10', 'JFK', 'HND', true], ['economy', 37500, '2027-03-10', 'JFK', 'HND', true]]);
-});
-
-test('only the program own search call is read: other paths and unparsed programs give null', () => {
-  const strip = { data: [{ date: '2027-03-10', miles: 60000, points: 60000 }] };
-  assert.equal(parseFor('alaska', '/api/other', strip, {}), null);
-  assert.equal(parseFor('etihad', '/airlines/EY/v2/search/air-bounds', strip, {}), null); // 7-day strip trap: no parser, no results
-  assert.deepEqual(parseFor('alaska', '/search/api/flightresults', { rows: [{ segments: [], solutions: {} }] }, {}).rows, []);
-});
-
 test('ihg: reward plans only, lowest points per night', () => {
   const j = { data: { hotels: [{ hotel: { hotelMnemonic: 'tyoha' }, calendar: [{ start: '2027-03-10', offers: [
     { ratePlanCode: 'IVAN1', checkInPoints: 40000, inventoryTypesAvailable: [{ inventoryTypeCode: 'KDXN' }] },

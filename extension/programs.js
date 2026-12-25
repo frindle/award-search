@@ -1,14 +1,13 @@
 // Programs the extension may read. Hosts only for programs whose terms do not ban automated reading (checked by a test).
 // tier: public | signin | hotel. learn: capture the program's own search answer (sanitised) so a parser can be built.
 const PROGRAMS = {
-  alaska:          { tier: 'public', hosts: ['alaskaair.com'] },
   virgin_atlantic: { tier: 'public', hosts: ['virginatlantic.com'] },
   etihad:          { tier: 'public', hosts: ['etihad.com'] },
   turkish:         { tier: 'public', hosts: ['turkishairlines.com'] },
   aeromexico:      { tier: 'public', hosts: ['aeromexico.com'] },
   amtrak:          { tier: 'public', hosts: ['amtrak.com'] },
   ana:             { tier: 'signin', hosts: ['ana.co.jp'] },
-  qantas:          { tier: 'signin', hosts: ['qantas.com'] },
+  qantas:          { tier: 'public', hosts: ['qantas.com'] },
   lifemiles:       { tier: 'signin', hosts: ['lifemiles.com'] },
   jal:             { tier: 'signin', hosts: ['jal.co.jp'] },
   miles_and_more:  { tier: 'signin', hosts: ['miles-and-more.com'] },

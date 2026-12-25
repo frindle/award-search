@@ -211,8 +211,8 @@ async def ingest(request: Request):
     _need_token(request)
     b = await request.json()
     pid = b.get("program")
-    if pid not in programs() or b.get("kind") not in ("flight", "hotel") or b.get("parser") != pid:
-        raise HTTPException(400, "unknown program or kind, or rows not from that program's parser")
+    if pid not in programs() or b.get("kind") not in ("flight", "hotel") or b.get("parser") != pid or programs()[pid]["terms"] == "ban":
+        raise HTTPException(400, "unknown program or kind, rows not from that program's parser, or terms ban reading")
     origin = "extension"
     if b["kind"] == "hotel":
         groups = {}

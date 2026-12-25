@@ -10,7 +10,6 @@ import requests
 from . import pace, store
 from .links import programs
 
-QF_CABIN = {"economy": "economy", "premium economy": "premium", "premium": "premium", "business": "business", "first": "first"}
 CAB = {"economy": "eco", "premium": "pey", "business": "bus", "first": "fir"}
 BLOCK = (403, 429, 503)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
@@ -42,23 +41,7 @@ def parse_cathay(j) -> List[dict]:
             for d, s in sorted(out.items()) if s in CX_SEATS]
 
 
-def parse_qantas(j) -> List[dict]:
-    rows = []
-    for n in _walk(j):
-        d = next((n[x] for x in ("date", "departureDate", "day") if isinstance(n.get(x), str) and DATE.match(n[x])), None)
-        pts = next((n[x] for x in ("points", "pointsRequired", "miles") if isinstance(n.get(x), (int, float)) and n[x] > 0), None)
-        if d and pts:
-            tax = next((n[x] for x in ("taxes", "taxesAndCharges", "cash") if isinstance(n.get(x), (int, float))), None)
-            seats = next((n[x] for x in ("seats", "seatsAvailable", "seatsLeft") if isinstance(n.get(x), int)), None)
-            cab = QF_CABIN.get(str(n.get("cabin") or n.get("cabinClass") or "").lower())
-            if not cab:
-                continue  # a row without its own cabin is dropped, never filed under the searched one
-            al = n.get("airline") or n.get("carrier") or "QF"
-            rows.append({"date": d[:10], "cabin": cab, "miles": int(pts), "taxes": tax, "seats": seats, "airlines": [str(al)[:3]], "direct": n.get("stops", 0) == 0})
-    return rows
-
-
-PARSERS = {"cathay": parse_cathay, "qantas": parse_qantas}  # ANA: needs a real sample first (JS file, format unknown)
+PARSERS = {"cathay": parse_cathay}  # ANA: needs a real sample first (JS file, format unknown)
 
 
 def fetch(pid: str, o: str, d: str, day: date, cabin: str = "business", now: Optional[float] = None, session=None) -> dict:

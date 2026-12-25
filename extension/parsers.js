@@ -15,28 +15,6 @@
     return SEG_CAB[(sol.cabins || [])[0]];
   }
 
-  // Alaska: POST /search/api/flightresults, rows[].solutions{KEY:{atmosPoints,seatsRemaining,cabins}}, rows[].segments[]
-  function alaska(j) {
-    const out = [];
-    for (const row of (j && j.rows) || []) {
-      const segs = row.segments || [];
-      if (!segs.length) continue;
-      const date = ymd(segs[0].departureTime);
-      const best = {};
-      for (const [key, sol] of Object.entries(row.solutions || {})) {
-        const c = fareCabin(key, sol);
-        if (c && sol.atmosPoints > 0 && (!best[c] || sol.atmosPoints < best[c].atmosPoints)) best[c] = sol;
-      }
-      for (const [c, sol] of Object.entries(best)) {
-        if (!date) continue;
-        out.push({ date, cabin: CAB[c], miles: sol.atmosPoints, taxes: null, seats: sol.seatsRemaining || null,
-          airlines: [...new Set(segs.map((s) => (s.publishingCarrier || {}).carrierCode).filter(Boolean))].slice(0, 6),
-          direct: segs.length === 1, o: segs[0].departureStation, d: segs[segs.length - 1].arrivalStation });
-      }
-    }
-    return out;
-  }
-
   // IHG: apis.ihg.com/availability/v1/calendar, data.hotels[].calendar[].offers[] with checkInPoints (reward rate plans only)
   const IHG_PLANS = ['IVAN1', 'IVAN3', 'IVAN5', 'IVAN6', 'IVAN7', 'IVANI'];
   function ihg(j) {
@@ -72,7 +50,6 @@
   }
 
   const PARSERS = {
-    alaska: { kind: 'flight', path: /\/search\/api\/flightresults$/, parse: alaska },
     ihg: { kind: 'hotel', path: /\/availability\/v1\/calendar$/, parse: ihg },
     i_prefer: { kind: 'hotel', path: /\/rate-calendar\/v2$/, parse: iprefer },
     hilton: { kind: 'hotel', path: /\/graphql\/customer$/, parse: hilton },

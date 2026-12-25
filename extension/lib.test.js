@@ -37,7 +37,7 @@ test('block pauses 15 minutes, second block stops for the day', () => {
 });
 
 test('hosts map to programs', () => {
-  assert.equal(programForHost('www.alaskaair.com'), 'alaska');
+  assert.equal(programForHost('www.ihg.com'), 'ihg');
   assert.equal(programForHost('delta.com'), null);
   assert.ok(Object.keys(PROGRAMS).length >= 20);
 });

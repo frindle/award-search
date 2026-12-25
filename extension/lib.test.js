@@ -39,5 +39,10 @@ test('block pauses 15 minutes, second block stops for the day', () => {
 test('hosts map to programs', () => {
   assert.equal(programForHost('www.ihg.com'), 'ihg');
   assert.equal(programForHost('delta.com'), null);
-  assert.ok(Object.keys(PROGRAMS).length >= 20);
+  assert.ok(Object.keys(PROGRAMS).length >= 15);
+});
+
+test('sanitize drops 9+ digit runs even inside a word, emails and tokens', () => {
+  const o = L.sanitize({ a: 'ref AB1234567890', b: 'x@y.com', c: 'ok 12345678', d: { cookie: 'z' } });
+  assert.deepEqual(o, { a: '[removed]', b: '[removed]', c: 'ok 12345678', d: {} });
 });

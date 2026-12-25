@@ -4,7 +4,7 @@
   const BLOCKS = [403, 429, 503];
   // Keys that can hold identity, money or session data. Their values are dropped before anything is written.
   const SECRET_KEY = /cookie|token|auth|session|secret|password|passw|pin$|email|mail|phone|mobile|name$|firstname|lastname|surname|member|account|loyalty|ffn|frequent|number$|balance|points?balance|milesbalance|tier|address|passport|birth|dob|card|csrf|xsrf|jwt|bearer|userid|user_id|customer/i;
-  const SECRET_VAL = /[\w.+-]+@[\w-]+\.[\w.]+|\beyJ[\w-]{10,}\.[\w-]{10,}|\b\d{9,}\b/;
+  const SECRET_VAL = /[\w.+-]+@[\w-]+\.[\w.]+|\beyJ[\w-]{10,}\.[\w-]{10,}|\d{9,}/;
 
   function sanitize(v, depth) {
     depth = depth || 0;

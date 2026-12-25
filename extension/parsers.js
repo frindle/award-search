@@ -49,7 +49,33 @@
       .map((c) => ({ hotel: hotel.toUpperCase(), night: c.arrivalDate, points: c.roomRate.dailyRmPointsRate, room: String((c.roomRate.ratePlan || {}).ratePlanName || '') }));
   }
 
+  // LifeMiles: api.lifemiles.com/svc/air-redemption-find-flight-private, tripsList[].products[] by cabinCode 1 economy / 2 business,
+  // flights[] with miles and remainingSeats. A product counts only when none of its flights is sold out. Shape from public code (awardbuddy), not proven.
+  const LM_CAB = { 1: 'economy', 2: 'business' };
+  function lifemiles(j) {
+    const out = [];
+    for (const trip of (j && j.tripsList) || []) {
+      const legs = trip.flightsDetail || [];
+      const date = ymd(legs[0] && legs[0].departingDate);
+      if (!date) continue;
+      const best = {};
+      for (const p of trip.products || []) {
+        const fl = p.flights || [];
+        if (p.soldOut || !LM_CAB[p.cabinCode] || !fl.length || fl.some((f) => f.soldOut || !(f.miles > 0))) continue;
+        const miles = fl.reduce((a, f) => a + f.miles, 0);
+        if (!best[p.cabinCode] || miles < best[p.cabinCode].miles) best[p.cabinCode] = { miles, seats: Math.min(...fl.map((f) => f.remainingSeats || 0)) || null };
+      }
+      for (const [c, b] of Object.entries(best)) {
+        out.push({ date, cabin: LM_CAB[c], miles: b.miles, taxes: null, seats: b.seats,
+          airlines: [...new Set(legs.map((l) => l.marketingCompany).filter(Boolean))].slice(0, 6), direct: legs.length === 1,
+          o: legs[0].departingCityCode, d: legs[legs.length - 1].arrivalCityCode });
+      }
+    }
+    return out;
+  }
+
   const PARSERS = {
+    lifemiles: { kind: 'flight', path: /\/svc\/air-redemption-find-flight-private$/, parse: lifemiles },
     ihg: { kind: 'hotel', path: /\/availability\/v1\/calendar$/, parse: ihg },
     i_prefer: { kind: 'hotel', path: /\/rate-calendar\/v2$/, parse: iprefer },
     hilton: { kind: 'hotel', path: /\/graphql\/customer$/, parse: hilton },

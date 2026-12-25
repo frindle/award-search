@@ -19,3 +19,15 @@ test('i prefer and hilton take the hotel from the request or page address', () =
   const r = parseFor('hilton', '/graphql/customer', h, { page: 'https://www.hilton.com/en/hotels/tyocici-conrad-tokyo/' });
   assert.deepEqual(r.rows, [{ hotel: 'TYOCICI', night: '2027-03-10', points: 50000, room: 'Standard Room Reward' }]);
 });
+
+test('lifemiles: lowest all-available product per cabin, sold-out products ignored (shape from public code, not proven)', () => {
+  const lg = { departingDate: '2027-03-10', departingTime: '10:00', departingCityCode: 'JFK', arrivalCityCode: 'FRA', marketingCompany: 'LH', flightNumber: '401' };
+  const j = { status: 'success', tripsList: [{ flightsDetail: [lg], products: [
+    { cabinCode: 2, flights: [{ id: 'a', miles: 90000, remainingSeats: 3 }] },
+    { cabinCode: 2, flights: [{ id: 'a', miles: 80000, remainingSeats: 1 }] },
+    { cabinCode: 2, soldOut: true, flights: [{ id: 'a', miles: 1000, remainingSeats: 9 }] },
+    { cabinCode: 1, flights: [{ id: 'a', miles: 0, remainingSeats: 4 }] }] }] };
+  const r = parseFor('lifemiles', '/svc/air-redemption-find-flight-private', j, {});
+  assert.deepEqual(r.rows.map((x) => [x.cabin, x.miles, x.seats, x.o, x.d, x.date]), [['business', 80000, 1, 'JFK', 'FRA', '2027-03-10']]);
+  assert.equal(parseFor('lifemiles', '/svc/other', j, {}), null);
+});

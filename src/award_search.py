@@ -82,7 +82,7 @@ def flight_search(origin: str, dest: str, day: date, cabin: str = "business", pe
     except SeatsAeroError as e:
         svc_err = str(e)
         notes.append(svc_err)
-    calendars.refresh(origin, dest, day, cabin, now)  # nothing runs unless a calendar adapter is switched on
+    unread = calendars.refresh(origin, dest, day, cabin, now)  # nothing runs unless a calendar adapter is switched on
     obs = {}
     for i in range(flex + 1):  # what the extension filed for each day of the window
         for o in store.get_obs("flight", origin, dest, (day + timedelta(days=i)).isoformat(), cabin, now=now):
@@ -110,7 +110,7 @@ def flight_search(origin: str, dest: str, day: date, cabin: str = "business", pe
             out.append(_finish(p, "failed", svc_err, [], link, now))
         else:
             st, why = _not_searched_reason(p, svc_err != "no key")
-            out.append(_finish(p, st, why, [], link, now))
+            out.append(_finish(p, st, f"{why} (Not read: {unread[pid]}.)" if pid in unread else why, [], link, now))
     out.sort(key=lambda r: (ORDER[r["state"]], r["rows"][0]["banks"][0]["points"] if r["rows"] and r["rows"][0]["banks"] else 10**9))
     est_cfg = est.config()
     for p in out:

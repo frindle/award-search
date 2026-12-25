@@ -45,12 +45,12 @@ def _auth(request: Request) -> None:
 
 class _Rec:
     """Wraps the seats.aero client and keeps the raw rows so GET can rebuild the answer without a new call."""
-    def __init__(self, inner):
-        self.inner, self.items, self.err = inner, [], None
+    def __init__(self, make):  # make builds the client; called in search() so a missing key is recorded too
+        self.make, self.items, self.err = make, [], None
 
     def search(self, *a, **k):
         try:
-            out = self.inner.search(*a, **k)
+            out = self.make().search(*a, **k)
         except (ValueError, SeatsAeroError) as e:
             self.err = {"type": "key"} if type(e) is ValueError else {"type": "api", "msg": str(e), "status": e.status}
             raise
@@ -87,12 +87,12 @@ class _ReplayRooms:
 
 
 class _RecRooms:
-    def __init__(self, inner):
-        self.inner, self.items, self.err = inner, [], None
+    def __init__(self, make):  # make builds the client; called in search() so a missing key is recorded too
+        self.make, self.items, self.err = make, [], None
 
     def search(self, *a, **k):
         try:
-            self.items = self.inner.search(*a, **k)
+            self.items = self.make().search(*a, **k)
         except (ValueError, SeatsAeroError) as e:
             self.err = {"type": "key"} if type(e) is ValueError else {"type": "api", "msg": str(e), "status": e.status}
             raise
@@ -202,26 +202,23 @@ async def start(request: Request):
     if not jid:
         jid = secrets.token_urlsafe(9)
         raw = {"seats": [], "rooms": [], "estimates": {}}
-        try:
-            if kind == "flights":
-                rec = _Rec(seats_client())
-                award_search.flight_search(par["from"], par["to"], day, par["cabin"], par["passengers"], par["flex"], client=rec)
-                raw["seats"], raw["err"] = rec.items, rec.err
-                for e in ests:
-                    raw["estimates"][e] = {"program": e, **est.estimate(e, par["from"], par["to"], day, client=serp_client())}
-                for a in atfs:
-                    try:
-                        r = atf.search(a, par["from"], par["to"], day, par["cabin"])
-                    except requests.RequestException:
-                        r = {"ok": False, "reason": "Award Travel Finder could not be reached"}
-                    if not r["ok"]:
-                        raw.setdefault("atf", {})[a] = r["reason"]
-            else:
-                rec = _RecRooms(rooms_client())
-                award_search.hotel_search(par["place"], ci, par["nights"], 1, client=rec)
-                raw["rooms"], raw["err"] = rec.items, rec.err
-        except ValueError:
-            pass
+        if kind == "flights":
+            rec = _Rec(seats_client)
+            award_search.flight_search(par["from"], par["to"], day, par["cabin"], par["passengers"], par["flex"], client=rec)
+            raw["seats"], raw["err"] = rec.items, rec.err
+            for e in ests:
+                raw["estimates"][e] = {"program": e, **est.estimate(e, par["from"], par["to"], day, client=serp_client())}
+            for a in atfs:
+                try:
+                    r = atf.search(a, par["from"], par["to"], day, par["cabin"])
+                except requests.RequestException:
+                    r = {"ok": False, "reason": "Award Travel Finder could not be reached"}
+                if not r["ok"]:
+                    raw.setdefault("atf", {})[a] = r["reason"]
+        else:
+            rec = _RecRooms(rooms_client)
+            award_search.hotel_search(par["place"], ci, par["nights"], 1, client=rec)
+            raw["rooms"], raw["err"] = rec.items, rec.err
         store.job_put(jid, kind, key, raw)
     return {"id": jid, "poll": f"/api/v1/search/{jid}"}
 

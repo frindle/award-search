@@ -54,7 +54,17 @@ def test_ana_fetch_reads_the_file_and_refuses_other_zones(monkeypatch):
     r = R(200); r.text = (pathlib.Path(__file__).parent / "fixtures" / "ana_cal_Z6_I_N.js").read_text()
     out = calendars.fetch("ana", "NRT", "SFO", date(2026, 12, 27), session=S(r))
     assert out["ok"] and out["rows"][0]["date"] == "2026-12-27"
-    assert "North America" in calendars.fetch("ana", "NRT", "LHR", date(2027, 3, 10), session=S(R(200)))["reason"]
+    for o, d in (("NRT", "LHR"), ("JFK", "LHR"), ("SFO", "LAX")):
+        assert "North America" in calendars.fetch("ana", o, d, date(2027, 3, 10), session=S(R(200)))["reason"]
+
+
+def test_ana_never_says_no_seats_for_what_its_file_does_not_cover(monkeypatch):
+    import pathlib
+    on(monkeypatch, "ana")
+    r = R(200); r.text = (pathlib.Path(__file__).parent / "fixtures" / "ana_cal_Z6_I_N.js").read_text()
+    assert "only covers" in calendars.fetch("ana", "NRT", "SFO", date(2027, 9, 1), session=S(r), now=1000)["reason"]
+    assert "not in its calendar" in calendars.fetch("ana", "NRT", "JFK", date(2027, 1, 10), session=S(r), now=2000)["reason"]
+    assert calendars.store.get_obs("flight", "NRT", "JFK", "2027-01-10", "business", now=2000) == []
 
 
 def test_cathay_has_no_price_and_never_looks_cheapest_or_covered():
@@ -73,6 +83,7 @@ def test_ana_calendar_from_a_real_file():
     assert rows and all(r["miles"] is None and r["status"] in ("open", "wide open") for r in rows)
     assert rows[0]["date"] == "2026-12-27"
     assert calendars.parse_ana(t, "LAX", "HND")[0]["date"] == "2026-12-25"
-    assert calendars.parse_ana(t, "NRT", "XXX") == []
+    with __import__("pytest").raises(LookupError):
+        calendars.parse_ana(t, "NRT", "XXX")
     with __import__("pytest").raises(ValueError):
         calendars.parse_ana("<html>heavy traffic</html>", "NRT", "SFO")

@@ -122,3 +122,16 @@ def test_no_secrets_in_v1_answers(monkeypatch):
     body = " ".join(c.get(u, headers=H).text for u in ("/api/v1/programs", "/api/v1/balances", f"/api/v1/search/{jid}"))
     for bad in ("api-secret", "ext-secret", "x.invalid", "confirmation", '"code"'):
         assert bad not in body
+
+
+@pytest.mark.parametrize("body", [{**BODY, "from": "BOS", "to": "LAX", "estimate": ["jetblue"]}, {"place": "Tokyo", "check_in": "2027-03-10"}])
+def test_missing_key_is_never_reported_as_no_seats(monkeypatch, body):
+    monkeypatch.delenv("SEATS_AERO_API_KEY", raising=False)
+    monkeypatch.delenv("SERPAPI_API_KEY", raising=False)
+    monkeypatch.setattr("src.settings.load_settings", lambda: {})
+    jid = c.post("/api/v1/search", json=body, headers=H).json()["id"]
+    j = c.get(f"/api/v1/search/{jid}", headers=H).json()
+    assert not [p["id"] for p in j["programs"] if p["status"] == "done"]
+    assert any("SEATS_AERO_API_KEY" in p["reason"] for p in j["programs"])
+    if "estimate" in body:
+        assert "SERPAPI_API_KEY" in str(j)

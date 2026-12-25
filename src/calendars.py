@@ -44,20 +44,26 @@ def parse_cathay(j) -> List[dict]:
 ANA_CLASS = {"economy": "X", "premium": "R", "business": "I", "first": "O"}
 ANA_ZONE6 = {"LAX", "SFO", "SEA", "IAD", "JFK", "ORD", "IAH", "YVR", "MEX"}  # shortcut: only North America (Z6) has a real sample; add zones when sampled
 
+ANA_HOME = {"HND", "NRT"}  # the file only lists routes to and from Japan
 
-def parse_ana(text: str, o: str, d: str) -> List[dict]:
+
+def parse_ana(text: str, o: str, d: str, day: Optional[date] = None) -> List[dict]:
     """cal([["Departure","Arrival","2026/12/25",...],["NRT","LAX",1,2,3,...]]): per day 3 wide open, 2 open, 1 tight or waitlist, 0 none.
-    No miles in the file. Only 2 and 3 count as seats."""
+    No miles in the file. Only 2 and 3 count as seats. LookupError: the file says nothing about this route or day."""
     m = re.search(r"cal\((\[.*\])\s*\)", text, re.S)
     if not m:
         raise ValueError("not a calendar file")
     t = __import__("json").loads(m.group(1))
     days = [datetime.strptime(x, "%Y/%m/%d").date().isoformat() for x in t[0][2:]]
+    routes = [row for row in t[1:] if row[:2] == [o, d]]
+    if not routes:
+        raise LookupError("ANA: this route is not in its calendar")
+    if day and day.isoformat() not in days:
+        raise LookupError(f"ANA: its calendar only covers {days[0]} to {days[-1]}")
     out = []
-    for row in t[1:]:
-        if row[0] == o and row[1] == d:
-            out += [{"date": dd, "miles": None, "seats": None, "airlines": ["NH"], "direct": True, "status": "wide open" if v == 3 else "open"}
-                    for dd, v in zip(days, row[2:]) if v in (2, 3)]
+    for row in routes:
+        out += [{"date": dd, "miles": None, "seats": None, "airlines": ["NH"], "direct": True, "status": "wide open" if v == 3 else "open"}
+                for dd, v in zip(days, row[2:]) if v in (2, 3)]
     return out
 
 
@@ -71,7 +77,7 @@ def fetch(pid: str, o: str, d: str, day: date, cabin: str = "business", now: Opt
         return {"ok": False, "reason": "off: terms not read yet"}
     if pid not in PARSERS:
         return {"ok": False, "reason": "no reader yet: needs a real sample first"}
-    if pid == "ana" and (o.upper() not in ANA_ZONE6 and d.upper() not in ANA_ZONE6 or cabin not in ANA_CLASS):
+    if pid == "ana" and (not ({o.upper(), d.upper()} & ANA_ZONE6 and {o.upper(), d.upper()} & ANA_HOME) or cabin not in ANA_CLASS):
         return {"ok": False, "reason": "ANA: only North America to Japan is read so far"}
     st = pace.state(p, now)
     if not st["ok"]:
@@ -88,14 +94,23 @@ def fetch(pid: str, o: str, d: str, day: date, cabin: str = "business", now: Opt
     if r.status_code != 200:
         return {"ok": False, "reason": f"HTTP {r.status_code}"}
     try:
-        rows = [x for x in (parse_ana(r.text, o.upper(), d.upper()) if pid == "ana" else PARSERS[pid](r.json())) if x["date"] == day.isoformat() and x.get("cabin", cabin) == cabin]
+        rows = [x for x in (parse_ana(r.text, o.upper(), d.upper(), day) if pid == "ana" else PARSERS[pid](r.json())) if x["date"] == day.isoformat() and x.get("cabin", cabin) == cabin]
+    except LookupError as e:
+        return {"ok": False, "reason": str(e)}
     except ValueError:
         return {"ok": False, "reason": "answer was not the expected file"}
     store.add_obs(pid, "flight", o.upper(), d.upper(), day.isoformat(), cabin, rows, "calendar", now)
     return {"ok": True, "rows": rows}
 
 
-def refresh(o: str, d: str, day: date, cabin: str, now: Optional[float] = None) -> None:
+def refresh(o: str, d: str, day: date, cabin: str, now: Optional[float] = None) -> dict:
+    """Returns {program: why it could not be read}. An answer under an hour old is used again."""
+    why = {}
     for pid, p in programs().items():
         if p["how"] == "calendar" and p.get("adapter_on"):
-            fetch(pid, o, d, day, cabin, now)
+            if any(x["program"] == pid for x in store.get_obs("flight", o.upper(), d.upper(), day.isoformat(), cabin, 3600, now)):
+                continue
+            r = fetch(pid, o, d, day, cabin, now)
+            if not r["ok"]:
+                why[pid] = r["reason"]
+    return why

@@ -1,10 +1,12 @@
 import { parseMail } from './mime.js';
 import { pickCode, pickLink } from './picker.js';
+import { pickBalance } from './balance.js';
 import { programForDomain, isConfirmDomain } from './senders.js';
 
 export const MAX_RAW_BYTES = 262144;
 export const CODE_TTL = 600;      // 10 minutes
 export const CONFIRM_TTL = 86400; // 24 hours
+export const BAL_TTL = 35 * 86400; // balances and 'seen' marks
 
 async function readCapped(stream, max) {
   const chunks = []; let n = 0;
@@ -26,12 +28,19 @@ export async function handleEmail(message, env) {
   if (typeof message.rawSize === 'number' && message.rawSize > MAX_RAW_BYTES) return;
   const raw = await readCapped(message.raw, MAX_RAW_BYTES);
   if (raw === null) return;
-  const { fromHost, text } = parseMail(raw);
+  const { fromHost, text, sentMs } = parseMail(raw);
   const now = Date.now();
   const program = programForDomain(fromHost);
   if (program) {
     const code = pickCode(text);
+    const bal = pickBalance(text);
     if (code) await env.AWARD_CODES.put('code:' + program, JSON.stringify({ code, t: now }), { expirationTtl: CODE_TTL });
+    if (bal !== null) {
+      const d = Math.min(sentMs ?? now, now); // newest mail date wins; a future date counts as now
+      const prev = JSON.parse((await env.AWARD_CODES.get('bal:' + program)) || 'null');
+      if (!prev || d >= prev.d) await env.AWARD_CODES.put('bal:' + program, JSON.stringify({ balance: bal, d, t: now }), { expirationTtl: BAL_TTL });
+    }
+    if (!code && bal === null) await env.AWARD_CODES.put('seen:' + program, JSON.stringify({ t: now }), { expirationTtl: BAL_TTL });
     return;
   }
   if (isConfirmDomain(fromHost)) {
@@ -58,13 +67,15 @@ export async function handleFetch(request, env, now = Date.now()) {
   if (url.pathname !== '/codes' || request.method !== 'GET') return json({ error: 'not found' }, 404);
   const auth = (request.headers.get('authorization') || '').replace(/^Bearer /, '');
   if (!(await tokenOk(auth, env.PULL_TOKEN_SHA256))) return json({ error: 'unauthorized' }, 401);
-  const out = { codes: [], confirmations: [] };
+  const out = { codes: [], confirmations: [], balances: [], seen: [] };
   const { keys } = await env.AWARD_CODES.list({ limit: 100 });
   for (const { name } of keys) {
     const rec = JSON.parse((await env.AWARD_CODES.get(name)) || 'null');
     if (!rec) continue;
     const age = Math.round((now - rec.t) / 1000);
     if (name.startsWith('code:') && age <= CODE_TTL) out.codes.push({ program: name.slice(5), code: rec.code, age_s: age });
+    else if (name.startsWith('bal:')) out.balances.push({ program: name.slice(4), balance: rec.balance, mail_date: new Date(rec.d).toISOString().slice(0, 10), age_s: age });
+    else if (name.startsWith('seen:')) out.seen.push({ program: name.slice(5), age_s: age });
     else if (name.startsWith('conf:') && age <= CONFIRM_TTL) out.confirmations.push({ link: rec.link, age_s: age });
   }
   return json(out);

@@ -74,3 +74,36 @@ test('alias-forwarded mail counts as its original sender', async () => {
   await handleEmail({ raw: new Response(`From: "United" <alias+no-reply=united.com@alias.example>\r\n${body}`).body }, env(k));
   assert.deepEqual([...k.m.keys()], ['code:united']);
 });
+
+import { pickBalance } from './balance.js';
+test('balance: real wordings', () => {
+  assert.equal(pickBalance('Your balance: 45,230 miles'), 45230);
+  assert.equal(pickBalance('Current balance is 1,200 points as of today'), 1200);
+  assert.equal(pickBalance('You have 88,000 miles available to use'), 88000);
+  assert.equal(pickBalance('Total points 150000'), 150000);
+});
+test('balance: near misses', () => {
+  assert.equal(pickBalance('You earned 5,000 bonus miles this month'), null);
+  assert.equal(pickBalance('You need 20,000 more miles. Balance statement attached'), null);
+  assert.equal(pickBalance('Your balance of 3,000 miles will expire on 12/31'), null);
+  assert.equal(pickBalance('Earn up to 50,000 miles. Balance transfer fee $95'), null);
+  assert.equal(pickBalance('Flight 1234, balance due $250'), null);
+  assert.equal(pickBalance('Your balance: 12.50 points'), null);
+});
+test('balance stored, newest mail date wins, seen mark otherwise', async () => {
+  const k = kv();
+  const withDate = (d, body, from = 'a@delta.com') => ({ rawSize: 9, raw: new Response(`From: <${from}>\r\nDate: ${d}\r\nContent-Type: text/plain\r\n\r\n${body}`).body });
+  await handleEmail(withDate('Mon, 14 Dec 2026 10:00:00 +0000', 'Your balance: 50,000 miles'), env(k));
+  await handleEmail(withDate('Mon, 07 Dec 2026 10:00:00 +0000', 'Your balance: 10,000 miles'), env(k));
+  assert.equal(JSON.parse(k.m.get('bal:delta').v).balance, 50000);
+  assert.equal(k.m.get('bal:delta').o.expirationTtl, 35 * 86400);
+  await handleEmail(withDate('Tue, 15 Dec 2026 10:00:00 +0000', 'Hello, summer sale'), env(k, 1), );
+  const k2 = kv();
+  await handleEmail(withDate('Tue, 15 Dec 2026 10:00:00 +0000', 'Summer sale, book now'), env(k2));
+  assert.deepEqual([...k2.m.keys()], ['seen:delta']);
+  assert.ok(!/sale/.test(k2.m.get('seen:delta').v));
+  const j = await (await handleFetch(req('tok'), env(k), Date.now())).json();
+  assert.equal(j.balances[0].balance, 50000);
+  assert.equal(j.balances[0].mail_date, '2026-12-14');
+  assert.ok(!('code' in j.balances[0]));
+});

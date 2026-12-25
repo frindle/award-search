@@ -54,5 +54,6 @@ const hostOf = (v) => ((/<([^>]+)>/.exec(v || '')?.[1] || (v || '').trim()).spli
 // addy.io rewrites From to the alias and puts the real sender in its own header.
 export function parseMail(raw) {
   const { headers } = splitHead(raw);
-  return { fromHost: hostOf(headers['x-anonaddy-original-sender'] || headers.from), text: textOf(raw) };
+  const sent = Date.parse(headers.date || '');
+  return { fromHost: hostOf(headers['x-anonaddy-original-sender'] || headers.from), text: textOf(raw), sentMs: Number.isFinite(sent) ? sent : null };
 }

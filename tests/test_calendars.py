@@ -40,7 +40,7 @@ def test_cathay_parse_and_store(monkeypatch):
 
 
 def test_qantas_parse():
-    rows = calendars.parse_qantas({"data": [{"date": "2027-03-10", "points": 70000, "taxes": 120.5, "seats": 2, "airline": "QF"}]})
+    rows = calendars.parse_qantas({"data": [{"date": "2027-03-10", "points": 70000, "taxes": 120.5, "seats": 2, "airline": "QF", "cabin": "business"}]})
     assert rows[0]["miles"] == 70000 and rows[0]["seats"] == 2
 
 
@@ -56,3 +56,17 @@ def test_block_stops_program(monkeypatch):
 def test_ana_has_no_reader_yet(monkeypatch):
     on(monkeypatch, "ana")
     assert "sample" in calendars.fetch("ana", "NRT", "JFK", date(2027, 3, 10), session=S(R(200, {})))["reason"]
+
+
+def test_cathay_has_no_price_and_never_looks_cheapest_or_covered():
+    rows = calendars.parse_cathay([{"date": "2027-03-12", "status": "H"}])
+    assert rows[0]["miles"] is None
+    from src import award_search
+    r = award_search._row("cathay", "program", "2027-03-12", None, None, None, 4, ["CX"], True, None, __import__("datetime").date(2027, 3, 12), 1)
+    assert r["banks"] == []
+
+
+def test_qantas_rows_need_their_own_cabin():
+    j = {"data": [{"date": "2027-03-10", "points": 90000, "cabin": "Business"}, {"date": "2027-03-10", "points": 50000}]}
+    rows = calendars.parse_qantas(j)
+    assert [(r["cabin"], r["miles"]) for r in rows] == [("business", 90000)]

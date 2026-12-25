@@ -2,15 +2,19 @@
 (function () {
   const program = programForHost(location.hostname);
   if (!program) return;
-  const SEARCHY = /award|avail|search|flight|shop|fare|redeem|calendar|reward|offer|trip|rate|room/i;
+  // One gate per page load: pace decides whether this page may be read at all; answers on it then pass freely (up to 60).
+  const gate = new Promise((res) => chrome.runtime.sendMessage({ type: 'load', program }, (r) => res(!!(r && r.allow))));
+  let sent = 0;
 
-  window.addEventListener('message', (e) => {
-    if (e.source !== window || !e.data || e.data.awardSeen !== 1) return;
+  window.addEventListener('message', async (e) => {
+    if (e.source !== window || !e.data || e.data.awardSeen !== 1 || sent >= 60) return;
+    if (!(await gate)) return;
     const blocked = [403, 429, 503].includes(e.data.status);
-    if (!blocked && !SEARCHY.test(e.data.url)) return;
     let json = null;
     if (!blocked) { try { json = JSON.parse(e.data.text); } catch (x) { return; } }
-    chrome.runtime.sendMessage({ type: 'seen', program, status: e.data.status, path: new URL(e.data.url, location.href).pathname, json });
+    sent++;
+    let u; try { u = new URL(e.data.url, location.href); } catch (x) { return; }
+    chrome.runtime.sendMessage({ type: 'seen', program, status: e.data.status, path: u.pathname, url: u.href.slice(0, 400), page: location.href.slice(0, 400), json });
   });
 
   // Code panel: only after the user presses the button; fills the box only on click.

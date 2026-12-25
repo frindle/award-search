@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from .. import award_search, balances, estimate as est, pace, store
+from .. import award_search, balances, atf, estimate as est, pace, store
 from ..links import build_link, programs
 
 router = APIRouter()
@@ -121,6 +121,8 @@ async def go(program: str, request: Request, o: str = "", d: str = "", day: str 
     store.add_visit(program)
     if o and d and day and cab in CABINS:  # the extension files what the page then shows under this search
         store.ctx_set(program, o[:3].upper(), d[:3].upper(), day, cab)
+    elif city and day:
+        store.ctx_set(program, city[:60], "", day, "room")
     return RedirectResponse(url, status_code=303)
 
 
@@ -172,11 +174,15 @@ def _need_token(request: Request) -> None:
 
 
 def clean_rows(rows) -> list:
-    """Keep only the fields we show, with plain types. Anything else the page sent is dropped."""
+    """Keep only the fields we show, with plain types. A row needs its own cabin and a real price, or it is dropped."""
     out = []
     for r in (rows or [])[:400]:
         try:
-            out.append({"date": str(date.fromisoformat(str(r["date"])[:10])), "miles": int(r["miles"]),
+            miles = int(r["miles"])
+            if miles <= 0 or r.get("cabin") not in CABINS:
+                continue
+            out.append({"date": str(date.fromisoformat(str(r["date"])[:10])), "cabin": r["cabin"], "miles": miles,
+                        "o": _airport(r["o"]) if r.get("o") else "", "d": _airport(r["d"]) if r.get("d") else "",
                         "taxes": float(r["taxes"]) if r.get("taxes") is not None else None,
                         "currency": str(r.get("currency") or "")[:3], "seats": int(r["seats"]) if r.get("seats") else None,
                         "airlines": [str(a)[:3] for a in (r.get("airlines") or [])][:6], "direct": bool(r.get("direct"))})
@@ -185,24 +191,49 @@ def clean_rows(rows) -> list:
     return out
 
 
+def clean_hotel_rows(rows, city: str = "") -> list:
+    out = []
+    for r in (rows or [])[:400]:
+        try:
+            pts = int(r["points"])
+            if pts <= 0 or not str(r.get("hotel", "")).strip():
+                continue
+            out.append({"hotel": str(r["hotel"])[:80], "city": str(r.get("city") or city)[:60], "night": str(date.fromisoformat(str(r["night"])[:10])),
+                        "points": pts, "room": str(r.get("room") or "")[:40]})
+        except (KeyError, TypeError, ValueError):
+            continue
+    return out
+
+
 @router.post("/api/ingest")
 async def ingest(request: Request):
+    """Rows come only from a program-specific parser in the extension (b.parser == program). Proof is set only for valid rows."""
     _need_token(request)
     b = await request.json()
     pid = b.get("program")
-    if pid not in programs() or b.get("kind") not in ("flight",):
-        raise HTTPException(400, "unknown program or kind")
-    c = store.ctx_get(pid)
-    try:
-        o, d, day = _airport(b.get("o") or c["o"]), _airport(b.get("d") or c["d"]), _date(b.get("day") or c["day"])
-    except (KeyError, TypeError, ValueError, HTTPException):
-        raise HTTPException(400, "no search to file this under: open the program from a search first") from None
-    cabin = b.get("cabin") or (c or {}).get("cabin")
-    if cabin not in CABINS:
-        raise HTTPException(400, "bad cabin")
-    store.add_obs(pid, "flight", o, d, day.isoformat(), cabin, clean_rows(b.get("rows")), b.get("origin", "extension")[:20])
+    if pid not in programs() or b.get("kind") not in ("flight", "hotel") or b.get("parser") != pid:
+        raise HTTPException(400, "unknown program or kind, or rows not from that program's parser")
+    origin = "extension"
+    if b["kind"] == "hotel":
+        groups = {}
+        city = (store.ctx_get(pid) or {}).get("o", "")
+        for r in clean_hotel_rows(b.get("rows"), city):
+            groups.setdefault((r["hotel"].lower(), r["night"]), []).append(r)
+        for (name, night), rows in groups.items():
+            store.add_obs(pid, "hotel", name, "", night, "room", rows, origin)
+    else:
+        c = store.ctx_get(pid) or {}
+        groups = {}
+        for r in clean_rows(b.get("rows")):
+            o, d = r.pop("o") or c.get("o"), r.pop("d") or c.get("d")
+            if o and d:
+                groups.setdefault((o, d, r["date"], r["cabin"]), []).append(r)
+        for (o, d, day, cabin), rows in groups.items():
+            store.add_obs(pid, "flight", o, d, day, cabin, rows, origin)
+    if not groups:
+        raise HTTPException(400, "no valid rows (each needs a cabin, a date, a price and a route)")
     store.set_proof(pid, "captured by extension")
-    return {"ok": True}
+    return {"ok": True, "groups": len(groups)}
 
 
 @router.post("/api/block")
@@ -223,7 +254,8 @@ async def visit(request: Request):
     p = programs().get(b.get("program"))
     if not p:
         raise HTTPException(400)
-    store.add_visit(p["id"])
+    if not store.visits_since(p["id"], 60):  # /go just counted this page when you opened it from a search
+        store.add_visit(p["id"])
     return pace.state(p)
 
 
@@ -284,4 +316,25 @@ async def estimate_now(request: Request):
         raise HTTPException(400, "bad search") from None
     r = est.estimate(f["program"], o, d, day)
     q = urlencode({"origin": o, "dest": d, "day": day.isoformat(), "cabin": f.get("cab") if f.get("cab") in CABINS else "business", "est": "" if r["ok"] else r["reason"][:120]})
+    return RedirectResponse("/search?" + q, status_code=303)
+
+
+@router.post("/atf")
+async def atf_now(request: Request):
+    """One Award Travel Finder call (British Airways), then back to the same search page."""
+    if not _same_origin(request):
+        raise HTTPException(403, "same-origin only")
+    f = {k: v[0] for k, v in parse_qs((await request.body()).decode("utf-8", "replace")).items()}
+    if not programs().get(f.get("program"), {}).get("atf"):
+        raise HTTPException(400)
+    try:
+        o, d, day = _airport(f.get("o")), _airport(f.get("d")), _date(f.get("day", ""))
+    except (ValueError, HTTPException):
+        raise HTTPException(400, "bad search") from None
+    cab = f.get("cab") if f.get("cab") in CABINS else "business"
+    try:
+        r = atf.search(f["program"], o, d, day, cab)
+    except requests.RequestException:
+        r = {"ok": False, "reason": "Award Travel Finder could not be reached"}
+    q = urlencode({"origin": o, "dest": d, "day": day.isoformat(), "cabin": cab, "est": "" if r["ok"] else r["reason"][:120]})
     return RedirectResponse("/search?" + q, status_code=303)

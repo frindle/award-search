@@ -43,6 +43,12 @@ def get_obs(kind: str, o: str, d: str, day: str, cabin: str, max_age_s: float = 
         return [{"program": p, "rows": json.loads(r), "seen": s, "origin": og} for p, r, s, og in cur]
 
 
+def get_obs_day(kind: str, day: str, max_age_s: float = 172800, now: Optional[float] = None) -> List[dict]:
+    now = now or time.time()
+    cur = conn().execute("select program,payload,seen from obs where kind=? and day=? and seen>?", (kind, day, (now or time.time()) - max_age_s))
+    return [{"program": p, "rows": json.loads(r), "seen": s} for p, r, s in cur]
+
+
 def add_visit(program: str, now: Optional[float] = None) -> None:
     with conn() as c:
         c.execute("insert into visits values(?,?)", (program, now or time.time()))

@@ -31,7 +31,7 @@ def _banks(program: str, miles: int, on: date, people: int) -> List[dict]:
 def _row(program: str, via: str, day, miles: int, taxes, currency, seats, airlines, direct, seen, on: date, people: int) -> dict:
     return {"via": via, "date": str(day), "miles": miles, "taxes": taxes, "currency": currency, "seats": seats,
             "airlines": airlines, "direct": direct, "age_s": int(time.time() - seen) if seen else None,
-            "banks": _banks(program, miles, on, people), "enough": (not seats) or seats >= people}
+            "banks": _banks(program, miles, on, people) if miles else [], "enough": (not seats) or seats >= people}
 
 
 def _attach_cover(progs: list) -> None:
@@ -39,7 +39,8 @@ def _attach_cover(progs: list) -> None:
     held = store.get_balances()
     for p in progs:
         for r in p["rows"]:
-            r["cover"] = balances.cover(p["id"], r.get("miles") or r.get("points") or 0, held)
+            n = r.get("miles") or r.get("points") or 0
+            r["cover"] = balances.cover(p["id"], n, held) if n else None  # no price known: never "you hold enough"
 
 
 def _finish(p: dict, state: str, reason: str, rows: list, link: str, now: float) -> dict:
@@ -82,7 +83,13 @@ def flight_search(origin: str, dest: str, day: date, cabin: str = "business", pe
         svc_err = str(e)
         notes.append(svc_err)
     calendars.refresh(origin, dest, day, cabin, now)  # nothing runs unless a calendar adapter is switched on
-    obs = {o["program"]: o for o in store.get_obs("flight", origin, dest, day.isoformat(), cabin, now=now)}
+    obs = {}
+    for i in range(flex + 1):  # what the extension filed for each day of the window
+        for o in store.get_obs("flight", origin, dest, (day + timedelta(days=i)).isoformat(), cabin, now=now):
+            if o["program"] in obs:
+                obs[o["program"]] = dict(obs[o["program"]], rows=obs[o["program"]]["rows"] + o["rows"], seen=max(o["seen"], obs[o["program"]]["seen"]))
+            else:
+                obs[o["program"]] = o
     out = []
     for pid, p in programs().items():
         if p["kind"] == "hotel":
@@ -91,7 +98,7 @@ def flight_search(origin: str, dest: str, day: date, cabin: str = "business", pe
         rows = list(svc_rows.get(pid, []))
         o = obs.get(pid)
         if o:
-            rows += [_row(pid, "program", r["date"], r["miles"], r.get("taxes"), r.get("currency"), r.get("seats"),
+            rows += [_row(pid, "atf" if o["origin"] == "atf" else "program", r["date"], r["miles"], r.get("taxes"), r.get("currency"), r.get("seats"),
                           r.get("airlines", []), r.get("direct"), o["seen"], day, people) for r in o["rows"]]
         if rows:
             out.append(_finish(p, "seats", "", rows, link, now))
@@ -104,13 +111,17 @@ def flight_search(origin: str, dest: str, day: date, cabin: str = "business", pe
         else:
             st, why = _not_searched_reason(p, svc_err != "no key")
             out.append(_finish(p, st, why, [], link, now))
-    out.sort(key=lambda r: (ORDER[r["state"]], r["rows"][0]["banks"][0]["points"] if r["rows"] and r["rows"][0]["banks"] else 0))
+    out.sort(key=lambda r: (ORDER[r["state"]], r["rows"][0]["banks"][0]["points"] if r["rows"] and r["rows"][0]["banks"] else 10**9))
     est_cfg = est.config()
     for p in out:
         if p["id"] in est_cfg:  # cached cash-fare estimates only; a SerpAPI search runs only when the button is pressed
             hit = [h for h in store.get_obs("estimate", origin, dest, day.isoformat(), "economy", max_age_s=est.TTL, now=now) if h["program"] == p["id"]]
             p["estimates"] = hit[0]["rows"] if hit else []
             p["can_estimate"] = True
+    for p in out:
+        if programs()[p["id"]].get("atf"):
+            p["can_atf"] = True
+            p["atf_left"] = int(store.meta_get("atf_left")) if store.meta_get("atf_left") else None
     _attach_cover(out)
     return {"programs": out, "notes": notes, "query": dict(origin=origin, dest=dest, day=day.isoformat(), cabin=cabin, people=people)}
 
@@ -125,6 +136,14 @@ def hotel_search(location: str, checkin: date, nights: int = 1, people: int = 1,
         err = "no key"
     except SeatsAeroError as e:
         err = str(e)
+    loc = location.strip().lower()
+    for night in range(nights):  # what the extension filed from program pages; matched on city or hotel name
+        for o in store.get_obs_day("hotel", (checkin + timedelta(days=night)).isoformat(), now=now):
+            for r in o["rows"]:
+                if loc and (loc in r["city"].lower() or loc in r["hotel"].lower()):
+                    hotels.append({"program": o["program"], "name": r["hotel"], "city": r["city"], "country": "", "category": None,
+                                   "points": r["points"], "suite_points": 0, "cash_minor": 0, "currency": "", "date": r["night"],
+                                   "nights": 1, "cpp": None, "checked": "", "room": r["room"], "via": "program"})
     by = {}
     for h in hotels:
         h = dict(h)

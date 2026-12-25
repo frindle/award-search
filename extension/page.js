@@ -3,8 +3,7 @@
   const post = (url, status, text) => {
     const blocked = status === 403 || status === 429 || status === 503;
     if (!blocked && (typeof text !== 'string' || text.length > 2e6 || (text[0] !== '{' && text[0] !== '['))) return;
-    if (blocked) text = '';
-    window.postMessage({ awardSeen: 1, url: String(url).slice(0, 300), status, text }, location.origin);
+    window.postMessage({ awardSeen: 1, url: String(url).slice(0, 400), status, text: blocked ? '' : text }, location.origin);
   };
   const f = window.fetch;
   window.fetch = function () {
@@ -14,7 +13,7 @@
   };
   const open = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (m, u) {
-    this.addEventListener('load', () => { try { if (this.responseType === '' || this.responseType === 'text') post(u, this.status, this.responseText); } catch (e) {} });
+    this.addEventListener('load', () => { try { if (this.responseType === '' || this.responseType === 'text') post(this.responseURL || u, this.status, this.responseText); } catch (e) {} });
     return open.apply(this, arguments);
   };
 })();

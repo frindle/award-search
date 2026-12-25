@@ -9,7 +9,7 @@ app = FastAPI()
 app.include_router(award_routes.router)
 c = TestClient(app)
 H = {"Authorization": "Bearer ext-secret"}
-ROW = {"date": "2027-03-10", "miles": 85000, "seats": 2, "airlines": ["CX"], "direct": True}
+ROW = {"date": "2027-03-10", "cabin": "business", "miles": 85000, "seats": 2, "airlines": ["CX"], "direct": True, "o": "HKG", "d": "JFK"}
 
 
 @pytest.fixture(autouse=True)
@@ -28,10 +28,49 @@ def test_extension_routes_need_the_token(m, u, monkeypatch):
 
 
 def test_ingest_validates_and_stores():
-    body = {"program": "cathay", "kind": "flight", "o": "HKG", "d": "JFK", "day": "2027-03-10", "cabin": "business", "rows": [ROW]}
+    body = {"program": "alaska", "kind": "flight", "parser": "alaska", "rows": [ROW]}
     assert c.post("/api/ingest", json=body, headers=H).status_code == 200
     assert store.get_obs("flight", "HKG", "JFK", "2027-03-10", "business")
+    assert store.proofs()["alaska"]
     assert c.post("/api/ingest", json={**body, "program": "nope"}, headers=H).status_code in (400, 422)
+
+
+def test_ingest_refuses_rows_not_from_that_programs_parser_and_sets_no_proof_without_rows():
+    body = {"program": "etihad", "kind": "flight", "rows": [ROW]}
+    assert c.post("/api/ingest", json=body, headers=H).status_code == 400  # no parser named
+    assert c.post("/api/ingest", json={**body, "parser": "etihad", "rows": []}, headers=H).status_code == 400
+    assert c.post("/api/ingest", json={**body, "parser": "etihad", "rows": [{**ROW, "cabin": None}, {**ROW, "miles": 0}]}, headers=H).status_code == 400
+    assert "etihad" not in store.proofs()
+
+
+def test_every_row_is_filed_under_its_own_cabin_and_date():
+    rows = [ROW, {**ROW, "cabin": "economy", "miles": 40000}, {**ROW, "date": "2027-03-11"}]
+    assert c.post("/api/ingest", json={"program": "alaska", "kind": "flight", "parser": "alaska", "rows": rows}, headers=H).json()["groups"] == 3
+    assert store.get_obs("flight", "HKG", "JFK", "2027-03-10", "economy")[0]["rows"][0]["miles"] == 40000
+    assert store.get_obs("flight", "HKG", "JFK", "2027-03-11", "business")
+    assert not store.get_obs("flight", "HKG", "JFK", "2027-03-10", "first")
+
+
+def test_hotel_rows_reach_the_hotel_search():
+    from datetime import date
+    from src import award_search
+    c.get("/go/ihg?city=Tokyo&day=2027-03-10&checkout=2027-03-11", headers={"Sec-Fetch-Site": "same-origin"}, follow_redirects=False)
+    r = c.post("/api/ingest", json={"program": "ihg", "kind": "hotel", "parser": "ihg", "rows": [{"hotel": "TYOHA", "night": "2027-03-10", "points": 40000, "room": "King"}]}, headers=H)
+    assert r.status_code == 200
+
+    class NoHotels:
+        def search(self, *a):
+            return []
+    res = award_search.hotel_search("Tokyo", date(2027, 3, 10), 1, client=NoHotels())
+    ihg = next(p for p in res["programs"] if p["id"] == "ihg")
+    assert ihg["state"] == "seats" and ihg["rows"][0]["points"] == 40000
+
+
+def test_visit_is_not_counted_twice_after_go():
+    c.get("/go/alaska", headers={"Sec-Fetch-Site": "same-origin"}, follow_redirects=False)
+    n = len(store.visits_since("alaska", 3600))
+    c.post("/api/visit", json={"program": "alaska"}, headers=H)
+    assert len(store.visits_since("alaska", 3600)) == n
 
 
 def test_codes_disabled_without_mailbox():
@@ -76,7 +115,7 @@ def test_mail_pull_newest_wins(monkeypatch):
 
 
 def test_ingest_uses_the_search_the_program_was_opened_from():
-    body = {"program": "alaska", "kind": "flight", "rows": [ROW]}
+    body = {"program": "alaska", "kind": "flight", "parser": "alaska", "rows": [{**ROW, "o": "", "d": ""}]}
     assert c.post("/api/ingest", json=body, headers=H).status_code == 400
     c.get("/go/alaska?o=HKG&d=JFK&day=2027-03-10&cab=business", headers={"Sec-Fetch-Site": "same-origin"}, follow_redirects=False)
     assert c.post("/api/ingest", json=body, headers=H).status_code == 200

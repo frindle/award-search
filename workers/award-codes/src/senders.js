@@ -36,7 +36,7 @@ export const PROGRAM_DOMAINS = {
   amtrak: ['amtrak.com'],
 };
 
-// Mail providers and alias services whose forwarding-confirmation mail must reach Penn.
+// Mail providers and alias services whose forwarding-confirmation mail must reach the user.
 export const CONFIRM_DOMAINS = [
   'google.com', 'gmail.com', 'outlook.com', 'live.com', 'microsoft.com', 'yahoo.com',
   'icloud.com', 'apple.com', 'proton.me', 'protonmail.com', 'fastmail.com', 'fastmail.fm',

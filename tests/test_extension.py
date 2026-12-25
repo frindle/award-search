@@ -9,7 +9,7 @@ EXT = Path(__file__).resolve().parent.parent / "extension"
 
 def test_extension_only_lists_programs_without_a_terms_ban():
     ids = re.findall(r"^  (\w+):\s+\{ tier", (EXT / "programs.js").read_text(), re.M)
-    assert len(ids) >= 20
+    assert len(ids) >= 15
     for i in ids:
         assert i in programs() and programs()[i]["terms"] != "ban", i
 

@@ -1,0 +1,75 @@
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from src import balances, store
+from src.webui import award_routes
+
+app = FastAPI()
+app.include_router(award_routes.router)
+c = TestClient(app)
+H = {"Authorization": "Bearer ext-secret"}
+ROW = {"date": "2027-03-10", "miles": 85000, "seats": 2, "airlines": ["CX"], "direct": True}
+
+
+@pytest.fixture(autouse=True)
+def env(monkeypatch):
+    monkeypatch.setenv("AWARD_EXTENSION_TOKEN", "ext-secret")
+    monkeypatch.delenv("AWARD_CODES_URL", raising=False)
+
+
+@pytest.mark.parametrize("m,u", [("get", "/api/codes"), ("post", "/api/ingest"), ("post", "/api/block"),
+                                 ("post", "/api/visit"), ("get", "/api/pace")])
+def test_extension_routes_need_the_token(m, u, monkeypatch):
+    assert getattr(c, m)(u).status_code == 401
+    assert getattr(c, m)(u, headers={"Authorization": "Bearer nope"}).status_code == 401
+    monkeypatch.delenv("AWARD_EXTENSION_TOKEN")
+    assert getattr(c, m)(u, headers=H).status_code == 503
+
+
+def test_ingest_validates_and_stores():
+    body = {"program": "cathay", "kind": "flight", "o": "HKG", "d": "JFK", "day": "2027-03-10", "cabin": "business", "rows": [ROW]}
+    assert c.post("/api/ingest", json=body, headers=H).status_code == 200
+    assert store.get_obs("flight", "HKG", "JFK", "2027-03-10", "business")
+    assert c.post("/api/ingest", json={**body, "program": "nope"}, headers=H).status_code in (400, 422)
+
+
+def test_codes_disabled_without_mailbox():
+    assert c.get("/api/codes", headers=H).json()["enabled"] is False
+
+
+def test_go_needs_same_origin_and_pace():
+    assert c.get("/go/delta", follow_redirects=False).status_code == 404
+    r = c.get("/go/delta", headers={"Sec-Fetch-Site": "same-origin"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("https://")
+    r = c.get("/go/delta", headers={"Sec-Fetch-Site": "same-origin"}, follow_redirects=False)
+    assert r.status_code == 429
+
+
+def test_balances_unknown_never_zero_and_typed():
+    page = c.get("/balances").text
+    assert "unknown" in page and ">0<" not in page
+    r = c.post("/balances", content="program=delta&amount=45,000", headers={"Sec-Fetch-Site": "same-origin", "content-type": "application/x-www-form-urlencoded"}, follow_redirects=False)
+    assert r.status_code == 303 and "45,000" in c.get("/balances").text
+    assert c.post("/balances", content="program=delta&amount=1", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    assert c.post("/balances", content="program=zzz&amount=1", headers={"Sec-Fetch-Site": "same-origin"}).status_code == 400
+
+
+def test_cover():
+    held = {"delta": {"amount": 40000}, "amex": {"amount": 20000}}
+    r = balances.cover("delta", 50000, held)
+    assert r["short"] == 10000 and r["banks"][0]["need"] == 10000 and r["banks"][0]["covers"] in (True, None)
+    assert balances.cover("united", 5000, held)["held"] is None
+    assert balances.cover("delta", 30000, held)["short"] == 0
+
+
+def test_mail_pull_newest_wins(monkeypatch):
+    import requests
+    monkeypatch.setenv("AWARD_CODES_URL", "https://x.invalid/codes"); monkeypatch.setenv("AWARD_CODES_TOKEN", "t")
+    class R:
+        def raise_for_status(self): pass
+        def json(self): return {"balances": [{"program": "delta", "balance": 5000, "mail_date": "2026-12-01"}]}
+    monkeypatch.setattr(requests, "get", lambda *a, **k: R())
+    balances.set_typed("delta", 9000)
+    balances.pull_mail(force=True)
+    assert store.get_balances()["delta"]["amount"] == 9000  # newer typed reading wins

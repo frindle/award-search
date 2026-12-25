@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}What you hold{% endblock %}
+{% block body %}
+<h1 style="font-size:1.5rem;margin:8px 0">What you hold</h1>
+<p class="meta">Unknown means nobody has told the tool yet. It is never shown as 0.{% if mail_on %} Program mail you forward fills these in about once an hour.{% else %} Mail forwarding is off; type the amounts.{% endif %}</p>
+{% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+{% if saved %}<div class="warn" role="status">Saved.</div>{% endif %}
+<table class="st"><thead><tr><th>Program</th><th>Amount</th><th>Source</th><th>Set it</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><b>{{ r.name }}</b>{% if r.bank %}<br><span class="meta">bank points</span>{% endif %}</td>
+<td>{% if r.amount is none %}<span class="tag">unknown</span>{% else %}{{ '{:,}'.format(r.amount) }}{% endif %}</td>
+<td>{% if r.source %}{{ r.source }}, {{ r.age_s|ago }}{% else %}<span class="meta">none yet</span>{% endif %}</td>
+<td><form method="post" action="/balances" style="display:flex;gap:6px"><input type="hidden" name="program" value="{{ r.id }}">
+<input name="amount" inputmode="numeric" pattern="[0-9,]*" aria-label="{{ r.name }} balance" size="9" required><button type="submit">Save</button></form></td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

@@ -10,7 +10,7 @@ import time
 from datetime import date, timedelta
 from typing import List, Optional
 
-from . import pace, store, transfer_partners as tp
+from . import balances, pace, store, transfer_partners as tp
 from .links import build_link, programs
 from .rooms_aero import RoomsAeroClient
 from .seats_aero import CABIN_LETTER, SeatsAeroClient, SeatsAeroError
@@ -31,6 +31,14 @@ def _row(program: str, via: str, day, miles: int, taxes, currency, seats, airlin
     return {"via": via, "date": str(day), "miles": miles, "taxes": taxes, "currency": currency, "seats": seats,
             "airlines": airlines, "direct": direct, "age_s": int(time.time() - seen) if seen else None,
             "banks": _banks(program, miles, on, people), "enough": (not seats) or seats >= people}
+
+
+def _attach_cover(progs: list) -> None:
+    """Each row gets what you hold, how short you are, and which bank covers it. Unknown stays unknown."""
+    held = store.get_balances()
+    for p in progs:
+        for r in p["rows"]:
+            r["cover"] = balances.cover(p["id"], r.get("miles") or r.get("points") or 0, held)
 
 
 def _finish(p: dict, state: str, reason: str, rows: list, link: str, now: float) -> dict:
@@ -95,6 +103,7 @@ def flight_search(origin: str, dest: str, day: date, cabin: str = "business", pe
             st, why = _not_searched_reason(p, svc_err != "no key")
             out.append(_finish(p, st, why, [], link, now))
     out.sort(key=lambda r: (ORDER[r["state"]], r["rows"][0]["banks"][0]["points"] if r["rows"] and r["rows"][0]["banks"] else 0))
+    _attach_cover(out)
     return {"programs": out, "notes": notes, "query": dict(origin=origin, dest=dest, day=day.isoformat(), cabin=cabin, people=people)}
 
 
@@ -130,5 +139,6 @@ def hotel_search(location: str, checkin: date, nights: int = 1, people: int = 1,
             r = _finish(p, st, why, [], link, now)
         out.append(r)
     out.sort(key=lambda r: (ORDER[r["state"]], r["rows"][0]["points"] if r["rows"] else 0))
+    _attach_cover(out)
     return {"programs": out, "notes": [err] if err and err != "no key" else [],
             "query": dict(location=location, day=checkin.isoformat(), nights=nights, people=people)}

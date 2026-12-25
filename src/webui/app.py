@@ -264,7 +264,7 @@ async def positioning_search(
     })
 
 
-@app.get("/balances", response_class=HTMLResponse)
+@app.get("/balances/awardwallet", response_class=HTMLResponse)
 async def get_balances(request: Request, user_id: Optional[str] = None):
     settings = load_settings()
 

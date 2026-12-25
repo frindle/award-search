@@ -5,14 +5,14 @@ import time
 from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import requests
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from .. import award_search, pace, store
+from .. import award_search, balances, pace, store
 from ..links import build_link, programs
 
 router = APIRouter()
@@ -244,3 +244,24 @@ async def codes(request: Request):
     except (requests.RequestException, ValueError):
         return JSONResponse({"enabled": True, "error": "mailbox unreachable", "codes": [], "confirmations": []})
     return {"enabled": True, "codes": j.get("codes", []), "confirmations": j.get("confirmations", [])}
+
+
+@router.get("/balances", response_class=HTMLResponse)
+async def balances_page(request: Request, saved: str = ""):
+    err = balances.pull_mail()
+    return templates.TemplateResponse("holdings.html", {"request": request, "tab": "balances", "rows": balances.listing(),
+                                                        "mail_on": bool(os.environ.get("AWARD_CODES_URL")), "error": err, "saved": saved})
+
+
+@router.post("/balances")
+async def balances_save(request: Request):
+    if not _same_origin(request):
+        raise HTTPException(403, "same-origin only")
+    form = parse_qs((await request.body()).decode("utf-8", "replace"))
+    prog = (form.get("program") or [""])[0]
+    raw = (form.get("amount") or [""])[0].replace(",", "").strip()
+    try:
+        balances.set_typed(prog, int(raw))
+    except ValueError:
+        raise HTTPException(400, "Enter a whole number of points for a listed program.")
+    return RedirectResponse("/balances?saved=" + prog, status_code=303)

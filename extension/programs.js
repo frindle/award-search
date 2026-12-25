@@ -5,7 +5,6 @@ const PROGRAMS = {
   etihad:          { tier: 'public', hosts: ['etihad.com'] },
   turkish:         { tier: 'public', hosts: ['turkishairlines.com'] },
   aeromexico:      { tier: 'public', hosts: ['aeromexico.com'] },
-  amtrak:          { tier: 'public', hosts: ['amtrak.com'] },
   ana:             { tier: 'signin', hosts: ['ana.co.jp'] },
   qantas:          { tier: 'public', hosts: ['qantas.com'] },
   lifemiles:       { tier: 'signin', hosts: ['lifemiles.com'] },

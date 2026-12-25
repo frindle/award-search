@@ -105,12 +105,6 @@ docker run --rm -v $(pwd)/credentials:/app/credentials:ro award-search python -m
 
 # List programs
 docker run --rm -v $(pwd)/credentials:/app/credentials:ro award-search python -m src.cli list-programs
-
-# Search
-docker run --rm -v $(pwd)/credentials:/app/credentials:ro \
-  -e SEATS_AERO_API_KEY=your-key \
-  award-search \
-  python -m src.cli search -o JFK -d LAX --date 2024-07-15 -c business -p united,delta
 ```
 
 ## Environment Variables

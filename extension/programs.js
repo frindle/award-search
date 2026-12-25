@@ -3,7 +3,6 @@
 const PROGRAMS = {
   virgin_atlantic: { tier: 'public', hosts: ['virginatlantic.com'] },
   etihad:          { tier: 'public', hosts: ['etihad.com'] },
-  aeromexico:      { tier: 'public', hosts: ['aeromexico.com'] },
   ana:             { tier: 'signin', hosts: ['ana.co.jp'] },
   qantas:          { tier: 'public', hosts: ['qantas.com'] },
   lifemiles:       { tier: 'signin', hosts: ['lifemiles.com'] },
@@ -13,7 +12,6 @@ const PROGRAMS = {
   aer_lingus:      { tier: 'signin', hosts: ['aerlingus.com'] },
   qatar:           { tier: 'signin', hosts: ['qatarairways.com'] },
   emirates:        { tier: 'signin', hosts: ['emirates.com'] },
-  tap:             { tier: 'signin', hosts: ['flytap.com'] },
   ihg:             { tier: 'hotel', hosts: ['ihg.com'] },
   i_prefer:        { tier: 'hotel', hosts: ['preferredhotels.com'] },
   accor:           { tier: 'hotel', hosts: ['accor.com'] },

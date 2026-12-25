@@ -168,4 +168,4 @@ def test_hotel_search_states():
     res = award_search.hotel_search("Paris", date(2027, 3, 10), 1, client=FakeRooms())
     st = states(res)
     assert len(st) == 9
-    assert st["hyatt"] == "seats" and st["hilton"] == "none" and st["accor"] == "not_searched" and st["lhw"] == "needs_signin"
+    assert st["hyatt"] == "seats" and st["hilton"] == "none" and st["accor"] == "not_searched" and st["lhw"] == "not_searched"

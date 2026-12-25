@@ -39,7 +39,7 @@ test('block pauses 15 minutes, second block stops for the day', () => {
 test('hosts map to programs', () => {
   assert.equal(programForHost('www.ihg.com'), 'ihg');
   assert.equal(programForHost('delta.com'), null);
-  assert.ok(Object.keys(PROGRAMS).length >= 15);
+  assert.ok(Object.keys(PROGRAMS).length === 14);
 });
 
 test('sanitize drops 9+ digit runs even inside a word, emails and tokens', () => {

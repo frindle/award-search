@@ -50,14 +50,14 @@ def _finish(p: dict, state: str, reason: str, rows: list, link: str, now: float)
 
 
 def _not_searched_reason(p: dict, have_key: bool) -> tuple:
-    if p["how"] == "signin":
+    if p["how"] == "signin" and p["terms"] != "ban":  # the extension does not read banned programs
         return "needs_signin", "Sign in at the program in your browser, then do one search there."
     if p.get("alt") and not p.get("seats") and not p.get("rooms"):
         return "not_searched", "No allowed source yet. Open the program to check."
     if p.get("seats") or p.get("rooms"):
         return ("not_searched", "The seats.aero key is not set (SEATS_AERO_API_KEY on the server).") if not have_key else ("not_searched", "Not covered by the service for this search.")
     if p.get("terms") == "ban":
-        return "not_searched", "The program's terms ban automated reading. Open it to check."
+        return "not_searched", "The program's terms ban automated reading. " + ("Use Award Travel Finder below, or open it to check." if p.get("atf") else "Open it to check.")
     return "not_searched", "Open the program page; the browser extension records the answer."
 
 

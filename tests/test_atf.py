@@ -67,3 +67,11 @@ def test_cash_rates_reach_the_page_and_the_api():
     assert programs()["accor"]["cash_rate"]["points"] == 50
     page = TestClient(app).get("/hotels?location=Paris&day=2027-03-10").text
     assert "1,000 points are worth 20 EUR" in page
+
+
+def test_banned_signin_program_points_to_the_service_not_to_the_extension():
+    from src import award_search
+    from src.links import programs
+    st, why = award_search._not_searched_reason(programs()["tap"], False)
+    assert st == "not_searched" and "Award Travel Finder" in why
+    assert award_search._not_searched_reason(programs()["jal"], False)[0] == "needs_signin"

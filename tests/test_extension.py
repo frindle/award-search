@@ -9,7 +9,7 @@ EXT = Path(__file__).resolve().parent.parent / "extension"
 
 def test_extension_only_lists_programs_without_a_terms_ban():
     ids = re.findall(r"^  (\w+):\s+\{ tier", (EXT / "programs.js").read_text(), re.M)
-    assert len(ids) >= 15
+    assert len(ids) == 14
     for i in ids:
         assert i in programs() and programs()[i]["terms"] != "ban", i
 
@@ -20,7 +20,7 @@ def test_manifest_is_small_and_hosts_match_programs():
     src = (EXT / "programs.js").read_text()
     for h in m["host_permissions"]:
         assert re.search(r"'%s'" % re.escape(h.split("*.")[1].rstrip("/*")), src), h
-    for banned in ("united.com", "aircanada.com", "jetblue.com", "southwest.com", "wyndham", "delta.com", "singaporeair", "hyatt.com", "marriott.com", "choicehotels.com", "britishairways", "klm.com", "airfrance"):
+    for banned in ("united.com", "aircanada.com", "jetblue.com", "southwest.com", "wyndham", "delta.com", "singaporeair", "hyatt.com", "marriott.com", "choicehotels.com", "britishairways", "klm.com", "airfrance", "flytap", "aeromexico"):
         assert not any(banned in h for h in m["host_permissions"]), banned
 
 

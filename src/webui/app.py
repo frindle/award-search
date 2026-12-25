@@ -323,7 +323,7 @@ def _settings_auth(creds: Optional[HTTPBasicCredentials] = Depends(HTTPBasic(aut
     if not want:
         raise HTTPException(403, "Settings are locked: set AWARD_SETTINGS_PASSWORD in .env first.")
     if not creds or not hmac.compare_digest(creds.password.encode(), want.encode()):
-        raise HTTPException(401, "Wrong password", headers={"WWW-Authenticate": "Basic"})
+        raise HTTPException(401, "Password needed: any user name, and the password is AWARD_SETTINGS_PASSWORD from .env", headers={"WWW-Authenticate": "Basic"})
 
 
 @app.get("/settings", response_class=HTMLResponse, dependencies=[Depends(_settings_auth)])

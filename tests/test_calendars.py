@@ -48,9 +48,13 @@ def test_block_stops_program(monkeypatch):
     assert not calendars.fetch("cathay", "HKG", "JFK", date(2027, 3, 10), session=s, now=1100)["ok"] and len(s.urls) == 1
 
 
-def test_ana_has_no_reader_yet(monkeypatch):
+def test_ana_fetch_reads_the_file_and_refuses_other_zones(monkeypatch):
+    import pathlib
     on(monkeypatch, "ana")
-    assert "sample" in calendars.fetch("ana", "NRT", "JFK", date(2027, 3, 10), session=S(R(200, {})))["reason"]
+    r = R(200); r.text = (pathlib.Path(__file__).parent / "fixtures" / "ana_cal_Z6_I_N.js").read_text()
+    out = calendars.fetch("ana", "NRT", "SFO", date(2026, 12, 27), session=S(r))
+    assert out["ok"] and out["rows"][0]["date"] == "2026-12-27"
+    assert "North America" in calendars.fetch("ana", "NRT", "LHR", date(2027, 3, 10), session=S(R(200)))["reason"]
 
 
 def test_cathay_has_no_price_and_never_looks_cheapest_or_covered():
@@ -59,3 +63,16 @@ def test_cathay_has_no_price_and_never_looks_cheapest_or_covered():
     from src import award_search
     r = award_search._row("cathay", "program", "2027-03-12", None, None, None, 4, ["CX"], True, None, __import__("datetime").date(2027, 3, 12), 1)
     assert r["banks"] == []
+
+
+def test_ana_calendar_from_a_real_file():
+    """tests/fixtures/ana_cal_Z6_I_N.js is a trimmed copy of the public file recorded 2026-12-24 (business, North America, general member)."""
+    import pathlib
+    t = (pathlib.Path(__file__).parent / "fixtures" / "ana_cal_Z6_I_N.js").read_text()
+    rows = calendars.parse_ana(t, "NRT", "SFO")
+    assert rows and all(r["miles"] is None and r["status"] in ("open", "wide open") for r in rows)
+    assert rows[0]["date"] == "2026-12-27"
+    assert calendars.parse_ana(t, "LAX", "HND")[0]["date"] == "2026-12-25"
+    assert calendars.parse_ana(t, "NRT", "XXX") == []
+    with __import__("pytest").raises(ValueError):
+        calendars.parse_ana("<html>heavy traffic</html>", "NRT", "SFO")

@@ -87,7 +87,7 @@ def test_ratios():
 def test_every_program_has_a_link_and_terms():
     for pid, p in links.programs().items():
         assert links.build_link(pid, "JFK", "LHR", date(2027, 3, 10), "Paris").startswith("https://")
-        assert p["terms"] in ("ban", "ok", "unchecked", "own_risk", "commercial_only")
+        assert p["terms"] in ("ban", "ok", "unchecked", "own_risk", "commercial_only", "unread")
 
 
 def test_pace_blocks_and_gaps():

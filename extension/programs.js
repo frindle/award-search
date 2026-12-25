@@ -3,7 +3,6 @@
 const PROGRAMS = {
   virgin_atlantic: { tier: 'public', hosts: ['virginatlantic.com'] },
   etihad:          { tier: 'public', hosts: ['etihad.com'] },
-  turkish:         { tier: 'public', hosts: ['turkishairlines.com'] },
   aeromexico:      { tier: 'public', hosts: ['aeromexico.com'] },
   ana:             { tier: 'signin', hosts: ['ana.co.jp'] },
   qantas:          { tier: 'public', hosts: ['qantas.com'] },

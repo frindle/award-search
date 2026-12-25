@@ -17,9 +17,7 @@ const PROGRAMS = {
   tap:             { tier: 'signin', hosts: ['flytap.com'] },
   ihg:             { tier: 'hotel', hosts: ['ihg.com'] },
   i_prefer:        { tier: 'hotel', hosts: ['preferredhotels.com'] },
-  hilton:          { tier: 'hotel', hosts: ['hilton.com'] },
   accor:           { tier: 'hotel', hosts: ['accor.com'] },
-  lhw:             { tier: 'hotel', hosts: ['lhw.com'] },
 };
 function programForHost(host) {
   for (const [id, p] of Object.entries(PROGRAMS)) if (p.hosts.some((h) => host === h || host.endsWith('.' + h))) return id;

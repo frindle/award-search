@@ -11,13 +11,10 @@ test('ihg: reward plans only, lowest points per night', () => {
   assert.deepEqual(parseFor('ihg', '/availability/v1/calendar', j, {}).rows, [{ hotel: 'TYOHA', night: '2027-03-10', points: 35000, room: '' }]);
 });
 
-test('i prefer and hilton take the hotel from the request or page address', () => {
+test('i prefer takes the hotel from the request address', () => {
   const ip = { results: { '2027-03-10': { is_available: true, has_inventory: true, allows_check_in: true, points: '30000' }, '2027-03-11': { is_available: false, points: '1' } } };
   assert.equal(parseFor('i_prefer', '/rate-calendar/v2', ip, { url: 'https://ptgapis.com/rate-calendar/v2?propertyCode=PARHD&rateCode=IPPOINTS' }).rows[0].points, 30000);
   assert.deepEqual(parseFor('i_prefer', '/rate-calendar/v2', ip, { url: 'https://ptgapis.com/rate-calendar/v2' }).rows, []);
-  const h = { data: { hotel: { shopCalendarAvail: { calendars: [{ arrivalDate: '2027-03-10', roomRate: { dailyRmPointsRate: 50000, ratePlan: { ratePlanName: 'Standard Room Reward' } } }, { arrivalDate: '2027-03-11', roomRate: null }] } } } };
-  const r = parseFor('hilton', '/graphql/customer', h, { page: 'https://www.hilton.com/en/hotels/tyocici-conrad-tokyo/' });
-  assert.deepEqual(r.rows, [{ hotel: 'TYOCICI', night: '2027-03-10', points: 50000, room: 'Standard Room Reward' }]);
 });
 
 test('lifemiles: lowest all-available product per cabin, sold-out products ignored (shape from public code, not proven)', () => {

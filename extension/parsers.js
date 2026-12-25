@@ -39,16 +39,6 @@
       .map(([d, n]) => ({ hotel: hotel.toUpperCase(), night: d, points: Number(n.points), room: '' }));
   }
 
-  // Hilton: POST /graphql/customer, data.hotel.shopCalendarAvail.calendars[].{arrivalDate,roomRate.dailyRmPointsRate}; hotel code from the page address
-  function hilton(j, ctx) {
-    const u = ctx.page || '';
-    const hotel = (/[?&]ctyhocn=([A-Za-z]{7})/.exec(u) || /\/hotels\/([a-z]{7})(?:-|\/|$)/i.exec(u) || [])[1];
-    const days = (((j && j.data) || {}).hotel || {}).shopCalendarAvail;
-    if (!hotel || !days) return [];
-    return (days.calendars || []).filter((c) => ymd(c.arrivalDate) && c.roomRate && c.roomRate.dailyRmPointsRate > 0)
-      .map((c) => ({ hotel: hotel.toUpperCase(), night: c.arrivalDate, points: c.roomRate.dailyRmPointsRate, room: String((c.roomRate.ratePlan || {}).ratePlanName || '') }));
-  }
-
   // LifeMiles: api.lifemiles.com/svc/air-redemption-find-flight-private, tripsList[].products[] by cabinCode 1 economy / 2 business,
   // flights[] with miles and remainingSeats. A product counts only when none of its flights is sold out. Shape from public code (awardbuddy), not proven.
   const LM_CAB = { 1: 'economy', 2: 'business' };
@@ -78,7 +68,6 @@
     lifemiles: { kind: 'flight', path: /\/svc\/air-redemption-find-flight-private$/, parse: lifemiles },
     ihg: { kind: 'hotel', path: /\/availability\/v1\/calendar$/, parse: ihg },
     i_prefer: { kind: 'hotel', path: /\/rate-calendar\/v2$/, parse: iprefer },
-    hilton: { kind: 'hotel', path: /\/graphql\/customer$/, parse: hilton },
   };
 
   // Returns {kind, rows} when this program has a parser for this call, else null.

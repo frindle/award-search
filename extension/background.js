@@ -46,7 +46,8 @@ async function onSeen(m) {
     c.captures[m.program] = list.slice(-10);
     await chrome.storage.local.set({ captures: c.captures });
   }
-  if (!parsed || !parsed.rows.length) return { ok: true, rows: 0 };
+  if (parsed && Number.isInteger(parsed.balance)) await toolPost(c, '/api/balance', { program: m.program, amount: parsed.balance }); // program + number only
+  if (!parsed || !parsed.rows || !parsed.rows.length) return { ok: true, rows: 0 };
   const status = await toolPost(c, '/api/ingest', { program: m.program, kind: parsed.kind, parser: m.program, rows: parsed.rows });
   return { ok: status === 200, rows: parsed.rows.length, status };
 }

@@ -7,7 +7,6 @@ const PROGRAMS = {
   turkish:         { tier: 'public', hosts: ['turkishairlines.com'] },
   aeromexico:      { tier: 'public', hosts: ['aeromexico.com'] },
   amtrak:          { tier: 'public', hosts: ['amtrak.com'] },
-  cathay:          { tier: 'signin', hosts: ['cathaypacific.com'] },
   ana:             { tier: 'signin', hosts: ['ana.co.jp'] },
   qantas:          { tier: 'signin', hosts: ['qantas.com'] },
   lifemiles:       { tier: 'signin', hosts: ['lifemiles.com'] },

@@ -246,6 +246,21 @@ async def block(request: Request):
     return {"ok": True}
 
 
+@router.post("/api/balance")
+async def balance_seen(request: Request):
+    """A balance the page already showed. Program and number only; never for programs whose terms ban reading."""
+    _need_token(request)
+    b = await request.json()
+    p = programs().get(b.get("program"))
+    if not p or p["terms"] == "ban" or not isinstance(b.get("amount"), int) or isinstance(b.get("amount"), bool):
+        raise HTTPException(400)
+    try:
+        balances.set_typed(p["id"], b["amount"])
+    except ValueError:
+        raise HTTPException(400)
+    return {"ok": True}
+
+
 @router.post("/api/visit")
 async def visit(request: Request):
     """The extension counts each program page it reads, even ones you opened by hand."""

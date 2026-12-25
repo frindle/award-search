@@ -129,3 +129,11 @@ def test_estimate_button_redirects_back_with_a_reason_when_no_key(monkeypatch):
     assert r.status_code == 303 and "SERPAPI_API_KEY" in r.headers["location"].replace("%28", "(")
     assert c.post("/estimate", content="program=delta&o=JFK&d=LAX&day=2027-03-10", headers=h).status_code == 400
     assert c.post("/estimate", content="program=southwest", headers={"content-type": h["content-type"]}).status_code == 403
+
+
+def test_balance_from_page_is_stored_but_not_for_banned_programs():
+    assert c.post("/api/balance", json={"program": "alaska", "amount": 51000}, headers=H).status_code == 200
+    assert store.get_balances()["alaska"]["amount"] == 51000
+    assert c.post("/api/balance", json={"program": "united", "amount": 5}, headers=H).status_code == 400
+    assert c.post("/api/balance", json={"program": "alaska", "amount": -1}, headers=H).status_code == 400
+    assert c.post("/api/balance", json={"program": "alaska", "amount": 5}).status_code in (401, 403)
